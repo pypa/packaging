@@ -11,6 +11,7 @@ Features:
   :func:`~packaging.tags.visionos_platforms`, and use them in
   :func:`~packaging.tags.platform_tags` on tvOS, watchOS and visionOS.
   (:pull:`1611`)
+* Expose a public structured marker tree via ``Marker.as_ast()`` (:pull:`1145`)
 
 Behavior adaptations:
 

@@ -24,12 +24,17 @@ from packaging._parser import (
     Op,
     Value,
     Variable,
+    parse_marker,
     process_python_str,
 )
 from packaging.markers import (
     EvaluateContext,
     InvalidMarker,
     Marker,
+    MarkerAnd,
+    MarkerCompare,
+    MarkerNode,
+    MarkerOr,
     UndefinedComparison,
     UndefinedEnvironmentName,
     _cached_default_environment,
@@ -37,6 +42,7 @@ from packaging.markers import (
     default_environment,
     prepare_environment,
 )
+from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 if TYPE_CHECKING:
@@ -955,6 +961,103 @@ def test_evaluation_of_combined_markers() -> None:
         & Marker('platform_system == "Linux"')
     )
     assert m.evaluate(env) is True
+
+
+class TestMarkerAsAST:
+    @pytest.mark.parametrize(
+        ("marker_string", "expected"),
+        [
+            (
+                'python_version == "2.7"',
+                MarkerCompare("python_version", "==", "2.7"),
+            ),
+            (
+                '"2.7" == python_version',
+                MarkerCompare("2.7", "==", "python_version"),
+            ),
+            (
+                'python_version == "2.7" and os_name == "linux"',
+                MarkerAnd(
+                    (
+                        MarkerCompare("python_version", "==", "2.7"),
+                        MarkerCompare("os_name", "==", "linux"),
+                    )
+                ),
+            ),
+            (
+                'python_version == "2.7" or os_name == "linux"',
+                MarkerOr(
+                    (
+                        MarkerCompare("python_version", "==", "2.7"),
+                        MarkerCompare("os_name", "==", "linux"),
+                    )
+                ),
+            ),
+            (
+                'python_version == "2.7" and os_name == "linux" or '
+                'sys_platform == "win32"',
+                MarkerOr(
+                    (
+                        MarkerAnd(
+                            (
+                                MarkerCompare("python_version", "==", "2.7"),
+                                MarkerCompare("os_name", "==", "linux"),
+                            )
+                        ),
+                        MarkerCompare("sys_platform", "==", "win32"),
+                    )
+                ),
+            ),
+            (
+                'python_version == "2.7" and (sys_platform == "win32" or '
+                'sys_platform == "linux")',
+                MarkerAnd(
+                    (
+                        MarkerCompare("python_version", "==", "2.7"),
+                        MarkerOr(
+                            (
+                                MarkerCompare("sys_platform", "==", "win32"),
+                                MarkerCompare("sys_platform", "==", "linux"),
+                            )
+                        ),
+                    )
+                ),
+            ),
+            (
+                '"dev" in dependency_groups',
+                MarkerCompare("dev", "in", "dependency_groups"),
+            ),
+        ],
+    )
+    def test_as_ast(self, marker_string: str, expected: MarkerNode) -> None:
+        marker = Marker(marker_string)
+        assert marker.as_ast() == expected
+
+    def test_requirement_marker_as_ast(self) -> None:
+        requirement = Requirement('foo; os_name == "posix"')
+        assert requirement.marker is not None
+        assert requirement.marker.as_ast() == MarkerCompare("os_name", "==", "posix")
+
+    def test_as_ast_none_when_markers_empty(self) -> None:
+        marker = Marker.__new__(Marker)
+        marker._markers = []
+        assert marker.as_ast() is None
+
+    def test_as_ast_none_when_only_or_separators(self) -> None:
+        marker = Marker.__new__(Marker)
+        marker._markers = ["or"]
+        assert marker.as_ast() is None
+
+    def test_as_ast_skips_empty_or_group(self) -> None:
+        marker = Marker.__new__(Marker)
+        marker._markers = ["or", *parse_marker('os_name == "posix"')]
+        assert marker.as_ast() == MarkerCompare("os_name", "==", "posix")
+
+    def test_invalid_empty_parenthesized_subexpression(self) -> None:
+        marker = Marker.__new__(Marker)
+        marker._markers = [[]]
+        with pytest.raises(InvalidMarker, match="empty parenthesized"):
+            _ = marker.as_ast()
 
 
 @pytest.mark.parametrize("format", ["string", "dict", "slots"])
