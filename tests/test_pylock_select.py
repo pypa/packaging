@@ -612,6 +612,30 @@ def test_extras_and_groups(
     assert selected_names == expected
 
 
+def test_partial_environment_uses_defaults() -> None:
+    """An environment containing only overrides still gets the host defaults."""
+    pylock = Pylock(
+        lock_version=Version("1.0"),
+        created_by="repro",
+        requires_python=SpecifierSet(">=3.8"),
+        packages=[
+            Package(
+                name=cast("NormalizedName", "pkga"),
+                marker=Marker('implementation_name == "custom-interpreter"'),
+                requires_python=SpecifierSet(">=3.8"),
+                directory=PackageDirectory(path="./pkga"),
+            )
+        ],
+    )
+    selected = list(
+        pylock.select(
+            environment={"implementation_name": "custom-interpreter"}, tags=[]
+        )
+    )
+    assert len(selected) == 1
+    assert selected[0][0].name == "pkga"
+
+
 def test_python_prerelease() -> None:
     """Python pre-release versions are not PEP 440 compliant.
     Test that Pylock.requires_python supports that.

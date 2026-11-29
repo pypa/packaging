@@ -738,9 +738,12 @@ class Pylock:
                 ),
             ),
         )
+        # Unspecified keys fall back to the detected environment, as the marker
+        # evaluations below do. Indexing ``environment`` directly raised
+        # KeyError when the caller only overrode some keys.
         env_python_full_version = _pep440_python_full_version(
             environment["python_full_version"]
-            if environment
+            if environment and "python_full_version" in environment
             else default_environment()["python_full_version"]
         )
 
