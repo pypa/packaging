@@ -760,12 +760,22 @@ def intersect_specifier_bounds(
     per_specifier_ranges: Iterator[tuple[Interval, ...]],
 ) -> SearchBounds:
     """Intersect the specifiers before building a search index for the set."""
-    result: Sequence[Interval] = next(per_specifier_ranges)
+    # Merge groups of comparable size first. With many != clauses a left
+    # fold would scan all previous gaps again for every new exclusion.
+    groups: list[tuple[int, Sequence[Interval]]] = []
     for sub in per_specifier_ranges:
-        result = intersect_ranges(result, sub)
+        size = 1
+        result: Sequence[Interval] = sub
+        while groups and groups[-1][0] == size:
+            _, left = groups.pop()
+            result = intersect_ranges(left, result)
+            size *= 2
         if not result:
-            break
-
+            return index_intervals(result)
+        groups.append((size, result))
+    _, result = groups.pop()
+    while groups and result:
+        result = intersect_ranges(groups.pop()[1], result)
     return index_intervals(result)
 
 
