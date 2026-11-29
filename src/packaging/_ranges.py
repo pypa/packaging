@@ -760,22 +760,32 @@ def intersect_specifier_bounds(
     per_specifier_ranges: Iterator[tuple[Interval, ...]],
 ) -> SearchBounds:
     """Intersect the specifiers before building a search index for the set."""
-    # Merge groups of comparable size first. With many != clauses a left
-    # fold would scan all previous gaps again for every new exclusion.
-    groups: list[tuple[int, Sequence[Interval]]] = []
-    for sub in per_specifier_ranges:
-        size = 1
-        result: Sequence[Interval] = sub
-        while groups and groups[-1][0] == size:
-            _, left = groups.pop()
-            result = intersect_ranges(left, result)
-            size *= 2
-        if not result:
-            return index_intervals(result)
-        groups.append((size, result))
-    _, result = groups.pop()
-    while groups and result:
-        result = intersect_ranges(groups.pop()[1], result)
+    lower, upper = NEG_INF, POS_INF
+    gaps: list[tuple[UpperBound, LowerBound]] = []
+    for intervals in per_specifier_ranges:
+        if not intervals:
+            return index_intervals(())
+        if len(intervals) == 1:
+            start, end = intervals[0]
+            lower = max(lower, start)
+            upper = min(upper, end)
+            if range_is_empty(lower, upper):
+                return index_intervals(())
+        else:
+            # Only != produces two intervals, one on either side of a gap.
+            gaps.append((intervals[0][1], intervals[1][0]))
+
+    # Emit the allowed spans in order, advancing past overlapping exclusions.
+    gaps.sort(key=lambda gap: gap[0])
+    result = []
+    for before, after in gaps:
+        if upper < before:
+            break
+        if not range_is_empty(lower, before):
+            result.append((lower, before))
+        lower = max(lower, after)
+    if not range_is_empty(lower, upper):
+        result.append((lower, upper))
     return index_intervals(result)
 
 
