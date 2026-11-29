@@ -139,16 +139,3 @@ class TimeSpecSuite:
             dedup_set._specs = group
             dedup_set._canonicalized = len(group) <= 1
             dedup_set._canonical_specs()
-
-
-class TimeManyExclusions:
-    rounds = 4
-
-    def setup(self) -> None:
-        self.spec = SpecifierSet(",".join(f"!=1.{i}" for i in range(250)))
-
-    @add_attributes(
-        pretty_name="SpecifierSet is_unsatisfiable (many exclusions, cold)", number=1
-    )
-    def time_is_unsatisfiable_many_exclusions_cold(self) -> None:
-        self.spec.is_unsatisfiable()

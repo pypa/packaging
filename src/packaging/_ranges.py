@@ -773,7 +773,15 @@ def intersect_specifier_bounds(
                 return index_intervals(())
         else:
             # Only != produces two intervals, one on either side of a gap.
-            gaps.append((intervals[0][1], intervals[1][0]))
+            before, after = intervals[0][1], intervals[1][0]
+            if (
+                lower is not NEG_INF
+                and upper is not POS_INF
+                and range_is_empty(lower, before)
+                and range_is_empty(after, upper)
+            ):
+                return index_intervals(())
+            gaps.append((before, after))
 
     # Emit the allowed spans in order, advancing past overlapping exclusions.
     gaps.sort(key=lambda gap: gap[0])
