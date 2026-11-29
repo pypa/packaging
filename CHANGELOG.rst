@@ -4,7 +4,11 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
-No unreleased changes.
+Fixes:
+
+* ``Metadata.project_urls`` raises :class:`~packaging.metadata.InvalidMetadata`
+  for a ``Project-URL`` with an empty label or an empty URL, such as one with
+  no comma. (:issue:`1467`)
 
 26.4 - 2026-11-23
 ~~~~~~~~~~~~~~~~~
