@@ -629,7 +629,10 @@ def test_partial_environment_uses_defaults() -> None:
     )
     selected = list(
         pylock.select(
-            environment={"implementation_name": "custom-interpreter"}, tags=[]
+            environment=cast(
+                "Environment", {"implementation_name": "custom-interpreter"}
+            ),
+            tags=[],
         )
     )
     assert len(selected) == 1
