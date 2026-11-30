@@ -257,6 +257,8 @@ PROJECTS = {
     ),
     "pdm": Project(
         "https://github.com/pdm-project/pdm/archive/refs/tags/2.29.7.tar.gz",
+        # Match pdm.lock when regenerating the release's shell completion scripts.
+        install=("-e.", "--group=test", "argcomplete==3.7.0"),
         install_env={"PDM_BUILD_SCM_VERSION": "2.29.7"},
         pytest_args=("-m", "not network and not integration"),
     ),
@@ -452,6 +454,14 @@ def release(session: nox.Session) -> None:
         external=True,
     )
     # fmt: on
+    release_sha = session.run(
+        "git",
+        "rev-parse",
+        f"{release_version}^{{commit}}",
+        silent=True,
+        external=True,
+    )
+    release_sha = "" if release_sha is None else release_sha.strip()
 
     # Prepare for development.
     _changelog_add_unreleased_title(file=changelog_file)
@@ -468,6 +478,10 @@ def release(session: nox.Session) -> None:
     session.log("Run the following to push changes and tag (assuming 'upstream')")
     print()
     print(f"  git push upstream main {release_version}")
+    print()
+    session.log("Then trigger the publish workflow with this release commit SHA:")
+    print()
+    print(f"  {release_sha}")
     print()
 
 
@@ -528,7 +542,7 @@ def update_licenses(session: nox.Session) -> None:
 
 
 @nox.session(default=False)
-@nox.parametrize("version", ["21.0", "24.0", "25.0", "26.0", "26.1"])
+@nox.parametrize("version", ["21.0", "24.0", "25.0", "26.0", "26.1", "26.2", "26.3"])
 def test_pickle(session: nox.Session, version: str) -> None:
     """
     Make sure pickles written by an older packaging release can be read
