@@ -117,6 +117,9 @@ class TestNode:
         ):
             Value("a\"b'c").serialize()
 
+    def test_value_serialize_escapes_backslashes(self) -> None:
+        assert Value("linu\\x78").serialize() == '"linu\\\\x78"'
+
     @pytest.mark.parametrize(
         ("python_str", "expected"),
         [
@@ -158,6 +161,15 @@ class TestNode:
 
         assert value.value == "decoded"
         literal_eval.assert_called_once_with(python_str)
+
+
+def test_marker_str_round_trips_backslashes() -> None:
+    marker = Marker(r'sys_platform == "linu\\x78"')
+    env = {"sys_platform": "linux"}
+    assert str(marker) == r'sys_platform == "linu\\x78"'
+    reparsed = Marker(str(marker))
+    assert reparsed == marker
+    assert reparsed.evaluate(env) == marker.evaluate(env)
 
 
 class TestOperatorEvaluation:
