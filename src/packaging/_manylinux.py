@@ -10,7 +10,7 @@ import sys
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._elffile import EIClass, EIData, EMachine, _parse_elf
+from ._elffile import EIClass, EIData, EMachine, _is_linux_loongarch64, _parse_elf
 
 if TYPE_CHECKING:
     import types
@@ -19,14 +19,6 @@ if TYPE_CHECKING:
 EF_ARM_ABIMASK = 0xFF000000
 EF_ARM_ABI_VER5 = 0x05000000
 EF_ARM_ABI_FLOAT_HARD = 0x00000400
-
-EF_LOONGARCH_ABI_MODIFIER_MASK = 0x07
-EF_LOONGARCH_ABI_DOUBLE_FLOAT = 0x03
-EF_LOONGARCH_OBJABI_MASK = 0xC0
-EF_LOONGARCH_OBJABI_V1 = 0x40
-
-AT_HWCAP = 16
-HWCAP_LOONGARCH_LSX = 1 << 4
 
 _ALLOWED_ARCHS = {
     "x86_64",
@@ -60,32 +52,6 @@ def _is_linux_i686(executable: str) -> bool:
             and f.capacity == EIClass.C32
             and f.encoding == EIData.Lsb
             and f.machine == EMachine.I386
-        )
-
-
-def _has_lsx() -> bool:
-    try:
-        import ctypes  # noqa: PLC0415
-
-        getauxval = ctypes.CDLL(None).getauxval
-    except (ImportError, OSError, AttributeError):
-        return False
-    getauxval.argtypes = [ctypes.c_ulong]
-    getauxval.restype = ctypes.c_ulong
-    return bool(getauxval(AT_HWCAP) & HWCAP_LOONGARCH_LSX)
-
-
-def _is_linux_loongarch64(executable: str) -> bool:
-    with _parse_elf(executable) as elf:
-        return (
-            elf is not None
-            and elf.capacity == EIClass.C64
-            and elf.encoding == EIData.Lsb
-            and elf.machine == EMachine.LoongArch
-            and elf.flags & EF_LOONGARCH_ABI_MODIFIER_MASK
-            == EF_LOONGARCH_ABI_DOUBLE_FLOAT
-            and elf.flags & EF_LOONGARCH_OBJABI_MASK == EF_LOONGARCH_OBJABI_V1
-            and _has_lsx()
         )
 
 
