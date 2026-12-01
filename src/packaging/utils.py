@@ -78,7 +78,7 @@ _normalized_regex = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.ASCII)
 _build_tag_regex = re.compile(r"(\d+)(.*)\Z", re.ASCII)
 # PEP 427: Valid characters for an escaped project name in a wheel filename.
 # Requires at least one character so an empty project name is rejected.
-_wheel_name_regex = re.compile(r"^[\w._]+\Z", re.UNICODE)
+_wheel_name_regex = re.compile(r"^[\w._]+\Z", re.ASCII)
 
 
 def canonicalize_name(name: str, *, validate: bool = False) -> NormalizedName:
