@@ -193,33 +193,3 @@ def test_is_manylinux_compatible(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_glibc_version_string_none(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_manylinux, "_glibc_version_string", lambda: None)
     assert not _is_compatible("any", _GLibCVersion(2, 4))
-
-
-@pytest.mark.parametrize("hwcap", [0, 1 << 3, 1 << 4, (1 << 4) | (1 << 5)])
-def test_has_lsx(hwcap: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    getauxval = pretend.call_recorder(lambda _: hwcap)
-    ctypes = pretend.stub(
-        CDLL=lambda _: pretend.stub(getauxval=getauxval), c_ulong=object()
-    )
-    monkeypatch.setitem(sys.modules, "ctypes", ctypes)
-    assert _manylinux._has_lsx() is bool(hwcap & (1 << 4))
-    assert getauxval.calls == [pretend.call(16)]
-    assert getauxval.argtypes == [ctypes.c_ulong]
-    assert getauxval.restype is ctypes.c_ulong
-
-
-@pytest.mark.parametrize(
-    "ctypes_module",
-    [
-        None,
-        pretend.stub(CDLL=pretend.raiser(OSError)),
-        pretend.stub(CDLL=lambda _: pretend.stub()),
-    ],
-    ids=["missing-ctypes", "dlopen-error", "missing-getauxval"],
-)
-def test_has_lsx_unavailable(
-    ctypes_module: object,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setitem(sys.modules, "ctypes", ctypes_module)
-    assert not _manylinux._has_lsx()

@@ -843,11 +843,7 @@ class TestManylinuxPlatform:
         monkeypatch.setattr(
             _elffile, "open", lambda *_: io.BytesIO(data), raising=False
         )
-        for module in (
-            tags._manylinux,  # type: ignore[attr-defined]
-            tags._musllinux,  # type: ignore[attr-defined]
-        ):
-            monkeypatch.setattr(module, "_has_lsx", lambda: lsx)
+        monkeypatch.setattr(_elffile, "_has_lsx", lambda: lsx)
         monkeypatch.setattr(tags._manylinux, "_get_glibc_version", lambda: (2, 38))  # type: ignore[attr-defined]
         monkeypatch.setattr(
             tags._manylinux,  # type: ignore[attr-defined]

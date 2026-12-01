@@ -1,14 +1,14 @@
 from __future__ import annotations
 
+import io
 import pathlib
 import subprocess
-import sys
 import typing
 
 import pretend
 import pytest
 
-from packaging import _musllinux
+from packaging import _elffile, _musllinux
 from packaging._musllinux import _get_musl_version, _MuslVersion, _parse_musl_version
 
 if typing.TYPE_CHECKING:
@@ -98,31 +98,14 @@ def test_get_musl_version(
     assert run_recorder.calls == expected_calls
 
 
-@pytest.mark.parametrize("hwcap", [0, 1 << 3, 1 << 4, (1 << 4) | (1 << 5)])
-def test_has_lsx(hwcap: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    getauxval = pretend.call_recorder(lambda _: hwcap)
-    ctypes = pretend.stub(
-        CDLL=lambda _: pretend.stub(getauxval=getauxval), c_ulong=object()
-    )
-    monkeypatch.setitem(sys.modules, "ctypes", ctypes)
-    assert _musllinux._has_lsx() is bool(hwcap & (1 << 4))
-    assert getauxval.calls == [pretend.call(16)]
-    assert getauxval.argtypes == [ctypes.c_ulong]
-    assert getauxval.restype is ctypes.c_ulong
-
-
-@pytest.mark.parametrize(
-    "ctypes_module",
-    [
-        None,
-        pretend.stub(CDLL=pretend.raiser(OSError)),
-        pretend.stub(CDLL=lambda _: pretend.stub()),
-    ],
-    ids=["missing-ctypes", "dlopen-error", "missing-getauxval"],
-)
-def test_has_lsx_unavailable(
-    ctypes_module: object,
+def test_get_musl_version_interpreter_read_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(sys.modules, "ctypes", ctypes_module)
-    assert not _musllinux._has_lsx()
+    class UnseekableExecutable(io.BytesIO):
+        def seek(self, _offset: int, _whence: int = 0, /) -> int:
+            raise OSError("cannot seek in executable")
+
+    executable = UnseekableExecutable(BIN_MUSL_X86_64.read_bytes())
+    monkeypatch.setattr(_elffile, "open", lambda *_: executable, raising=False)
+
+    assert _get_musl_version(str(BIN_MUSL_X86_64)) is None
