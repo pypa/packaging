@@ -68,6 +68,7 @@ lint = [
   "twine",
   { include-group = "editable-build" },
 ]
+build = ["build", "twine"]
 locks = ["nab==0.0.32"]
 
 [tool.flit.sdist]
@@ -257,3 +258,16 @@ dist-policy = "wheel-only"
 # PyYAML's sdist marks Requires-Python as dynamic, even though setup.py fixes it.
 [tool.nab.packages."pyyaml==6.0.3"]
 requires-python = ">=3.8"
+
+[tool.nab.plans.build]
+groups = ["build"]
+build-requirements = true
+
+[tool.nab.plans.build.settings]
+mode = "specific"
+requires-python = ">=3.14,<3.15"
+dist-policy = "wheel-only"
+
+[tool.nab.plans.build.settings.environment]
+python = "3.14"
+platform = "linux_x86_64"
