@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import pathlib
 import subprocess
 import typing
@@ -7,7 +8,7 @@ import typing
 import pretend
 import pytest
 
-from packaging import _musllinux
+from packaging import _elffile, _musllinux
 from packaging._musllinux import _get_musl_version, _MuslVersion, _parse_musl_version
 
 if typing.TYPE_CHECKING:
@@ -95,3 +96,16 @@ def test_get_musl_version(
     else:
         expected_calls = []
     assert run_recorder.calls == expected_calls
+
+
+def test_get_musl_version_interpreter_read_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class UnseekableExecutable(io.BytesIO):
+        def seek(self, _offset: int, _whence: int = 0, /) -> int:
+            raise OSError("cannot seek in executable")
+
+    executable = UnseekableExecutable(BIN_MUSL_X86_64.read_bytes())
+    monkeypatch.setattr(_elffile, "open", lambda *_: executable, raising=False)
+
+    assert _get_musl_version(str(BIN_MUSL_X86_64)) is None

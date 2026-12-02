@@ -14,7 +14,7 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._elffile import ELFFile
+from ._elffile import _is_linux_loongarch64, _parse_elf
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -48,9 +48,11 @@ def _get_musl_version(executable: str) -> _MuslVersion | None:
         Dynamic Program Loader
     """
     try:
-        with open(executable, "rb") as f:
-            ld = ELFFile(f).interpreter
-    except (OSError, TypeError, ValueError):
+        with _parse_elf(executable) as elf:
+            if elf is None:
+                return None
+            ld = elf.interpreter
+    except OSError:
         return None
     if ld is None or "musl" not in ld:
         return None
@@ -73,6 +75,8 @@ def platform_tags(archs: Sequence[str]) -> Iterator[str]:
     if sys_musl is None:  # Python not dynamically linked against musl.
         return
     for arch in archs:
+        if arch == "loongarch64" and not _is_linux_loongarch64(sys.executable):
+            continue
         for minor in range(sys_musl.minor, -1, -1):
             yield f"musllinux_{sys_musl.major}_{minor}_{arch}"
 
