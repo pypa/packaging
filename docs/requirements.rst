@@ -61,6 +61,26 @@ Usage
     >>> requirements1 == requirements2
     True
 
+A requirement without an environment marker applies unconditionally. When a
+marker is present, use :meth:`~packaging.markers.Marker.evaluate` to check
+whether the requirement applies. The following example overrides only
+``sys_platform``. Other marker variables use the current environment.
+
+.. doctest::
+
+    >>> from packaging.requirements import Requirement
+    >>> def applies_to_linux(requirement):
+    ...     marker = requirement.marker
+    ...     return marker is None or marker.evaluate(
+    ...         environment={"sys_platform": "linux"}
+    ...     )
+    >>> applies_to_linux(Requirement("name"))
+    True
+    >>> applies_to_linux(Requirement('name; sys_platform == "linux"'))
+    True
+    >>> applies_to_linux(Requirement('name; sys_platform == "win32"'))
+    False
+
 .. versionchanged:: 23.2
 
     When a requirement is specified with a URL, the :class:`Requirement` class
