@@ -239,6 +239,8 @@ PROJECTS = {
             "TWINE_USERNAME": None,
             "TWINE_CONFIG_FILE": None,
             "PYTHON_KEYRING_BACKEND": "keyring.backends.null.Keyring",
+            # Twine's tests assert ANSI output even in a non-interactive session.
+            "TERM": "xterm-256color",
         },
         # test_fails_rst_no_content expects an RST document with only a title
         # to render as empty, which readme_renderer 46 changed; unrelated to
