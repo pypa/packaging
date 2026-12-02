@@ -68,7 +68,7 @@ jobs:
               UV_PYTHON: "3.14"
 
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
 
       - name: Run nox
         run: nox -s tests
@@ -125,7 +125,7 @@ jobs:
           cache-suffix: ${{ github.job }}
 
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
 
       - name: Run nox
         run: nox -s property_tests
@@ -170,7 +170,7 @@ jobs:
           cache-suffix: ${{ github.job }}-${{ matrix.project }}
 
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
 
       - name: Run nox
         env:
@@ -197,7 +197,7 @@ jobs:
           cache-suffix: ${{ github.job }}
 
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
 
       - name: Run nox
         run: nox -s test_pickle

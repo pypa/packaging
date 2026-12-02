@@ -59,7 +59,7 @@ dev = [
   { include-group = "docs" },
   { include-group = "benchmark" },
   { include-group = "lint" },
-  { include-group = "nox" },
+  "nox>=2025.02.09",
   { include-group = "locks" },
   { include-group = "licenses" },
 ]
@@ -71,8 +71,7 @@ lint = [
   "twine",
   { include-group = "editable-build" },
 ]
-nox = ["nox>=2026.10.20", "packaging"]
-locks = ["nab==0.0.31"]
+locks = ["nab==0.0.32"]
 licenses = ["httpx"]
 
 [tool.flit.sdist]
@@ -207,7 +206,6 @@ flake8-unused-arguments.ignore-variadic-names = true
 [tool.nab]
 dist-policy = "sdist-if-needed"
 uploaded-prior-to = "P7D"
-default-groups = ["nox"]
 # Newer Python annotations need Sphinx 9.1, which requires Python 3.12.
 constraints = ["sphinx>=9.1; python_version >= '3.12'"]
 
@@ -264,15 +262,15 @@ dist-policy = "wheel-only"
 # Admit the released locker, its components, and their packaging requirement.
 [[tool.nab.package-rules]]
 match = [
-  "nab==0.0.31",
-  "nab-index==0.0.31",
-  "nab-markersets==0.0.31",
-  "nab-project==0.0.31",
-  "nab-provider==0.0.31",
-  "nab-resolver==0.0.31",
+  "nab==0.0.32",
+  "nab-index==0.0.32",
+  "nab-markersets==0.0.32",
+  "nab-project==0.0.32",
+  "nab-provider==0.0.32",
+  "nab-resolver==0.0.32",
   "packaging==26.4",
 ]
-uploaded-prior-to = "2026-11-24T05:46:00Z"
+uploaded-prior-to = "2026-12-01T05:23:00Z"
 
 # PyYAML's sdist marks Requires-Python as dynamic, even though setup.py fixes it.
 [tool.nab.packages."pyyaml==6.0.3"]

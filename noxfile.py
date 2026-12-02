@@ -42,25 +42,35 @@ if packaging.version.Version("2026.08.10") <= NOX_VERSION:
     nox.options.allow_parallel = True
 
 ROOT = Path(__file__).resolve().parent
-PYPROJECT = nox.project.load_toml(ROOT / "pyproject.toml")
+PROJECT_FILE = ROOT / "pyproject.toml"
+PYPROJECT = nox.project.load_toml(PROJECT_FILE)
 PYTHON_VERSIONS = nox.project.python_versions(PYPROJECT)
 DEV_LOCK = ROOT / "pylock.dev.toml"
+USE_DEV_LOCK = os.environ.get("PACKAGING_NOX_USE_LOCK") != "0"
 
 # Interpreters that run the tests without coverage, because tracing is too slow
 # there: PyPy, and free-threaded 3.13, which has no fast C tracer.
 NO_COVERAGE = {"pypy", "3.13t"}
 
 
-def _install_group(session: nox.Session, group: str) -> None:
-    """Select a development-lock group using the session's installer."""
-    if session.venv_backend == "uv":
+def _install_group(
+    session: nox.Session, group: str, *, locked: bool = USE_DEV_LOCK
+) -> None:
+    """Install a dependency group with the session's installer."""
+    use_uv = session.venv_backend == "uv"
+    if not use_uv:
+        session.install("pip>=26.3")
+
+    if not locked:
+        session.install("--group", f"{PROJECT_FILE}:{group}")
+    elif use_uv:
         session.install("-r", str(DEV_LOCK), "--group", group)
     else:
         session.install("--group", f"{DEV_LOCK}:{group}")
 
 
 def _install_project(session: nox.Session) -> None:
-    """Install the checkout with its locked build requirements."""
+    """Install the checkout with the build requirements already in the session."""
     session.install("--no-deps", "--no-build-isolation", "-e.")
 
 
@@ -145,8 +155,8 @@ def property_tests(session: nox.Session) -> None:
 
 @nox.session(python="3.14", default=False)
 def locks(session: nox.Session) -> None:
-    """Check or refresh all dependency locks with the committed locker toolchain."""
-    _install_group(session, "locks")
+    """Check or refresh the development lock with the pinned resolver."""
+    _install_group(session, "locks", locked=False)
     # Expose the groups included by dev for individual CI sessions.
     groups = [
         entry["include-group"]

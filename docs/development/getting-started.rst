@@ -1,14 +1,17 @@
 Getting started
 ===============
 
-In an activated virtual environment, install Nox from the development lock:
+Install Nox in an activated virtual environment:
 
 .. code-block:: console
 
-    $ uv pip install -r pylock.dev.toml
+    $ python -m pip install nox
     $ nox -s tests
 
-The test, documentation and lint sessions install their groups from this file.
+The test, documentation and lint sessions install their groups from
+``pylock.dev.toml`` by default. Set ``PACKAGING_NOX_USE_LOCK=0`` to resolve
+these groups from ``pyproject.toml``. Use ``-N`` to recreate the session
+environment when switching between modes.
 
 For an environment with all development tools, use the ``dev`` group:
 
@@ -18,8 +21,7 @@ For an environment with all development tools, use the ``dev`` group:
     $ uv pip install --no-deps --no-build-isolation -e .
 
 Pip 26.3 or newer can install the same selection with
-``python -m pip install --group pylock.dev.toml:dev``. Nox retains its usual
-environment backend. Select ``dev`` to combine the development tools.
+``python -m pip install --group pylock.dev.toml:dev``.
 
 Running tests
 ~~~~~~~~~~~~~

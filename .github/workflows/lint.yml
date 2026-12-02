@@ -41,7 +41,7 @@ jobs:
           cache-suffix: ${{ github.job }}
 
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
 
       - name: Run `nox -s lint`
         run: nox -s lint -- --show-diff-on-failure
@@ -91,5 +91,5 @@ jobs:
         with:
           activate-environment: true
       - name: Install Nox
-        run: uv pip install -r pylock.dev.toml
+        run: uv pip install nox
       - run: nox -s locks -- --locked
