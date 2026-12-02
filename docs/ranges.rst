@@ -44,6 +44,9 @@ Usage
     >>> # Filter an iterable of versions
     >>> list(r.filter(["0.9", "1.5", "2.0"]))
     ['1.5']
+    >>> # Locate matching slices in a sorted release list without filtering every item
+    >>> r.slices(["0.9", "1.0", "1.5", "2.0"])
+    [(1, 3)]
     >>> # An unsatisfiable set produces the empty range
     >>> SpecifierSet(">=2.0,<1.0").to_range().is_empty
     True
