@@ -55,6 +55,8 @@ def same_lock(before: bytes, after: bytes, *, saved_locks_valid: bool) -> bool:
     for document in documents:
         provenance = document.get("tool", {}).get("nab", {})
         provenance.pop("created-at", None)
+        # A selective refresh can record a different command for the same lock.
+        provenance.pop("command-line", None)
         # Re-anchoring a relative cutoff changes both input hashes.
         validation = provenance.get("validation", {})
         validation.pop("all-inputs-sha256", None)
@@ -119,6 +121,7 @@ def signed_candidate(
         if verification != "true valid":
             message = f"refusing unverified update commit: {verification}"
             raise ValueError(message)
+
         run(root, "git", "fetch", "--no-tags", "origin", f"refs/heads/{candidate}")
         yield head
     finally:
