@@ -731,6 +731,18 @@ class _Validator(Generic[T]):
         else:
             return normalized_names
 
+    def _process_project_urls(self, value: dict[str, str]) -> dict[str, str]:
+        for label, url in value.items():
+            if not label:
+                raise self._invalid_metadata(
+                    f"{url!r} is missing a label for {self.raw_name!r}"
+                )
+            if not url:
+                raise self._invalid_metadata(
+                    f"{label!r} is missing a URL for {self.raw_name!r}"
+                )
+        return value
+
     def _process_requires_python(self, value: str) -> specifiers.SpecifierSet:
         try:
             return specifiers.SpecifierSet(value)

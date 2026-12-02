@@ -834,6 +834,33 @@ class TestMetadata:
 
         assert meta.project_urls == urls
 
+    @pytest.mark.parametrize(
+        "urls",
+        [
+            {"just-a-url": ""},
+            {"Documentation": ""},
+            {"": "https://example.com"},
+        ],
+    )
+    def test_invalid_project_urls(self, urls: dict[str, str]) -> None:
+        meta = metadata.Metadata.from_raw({"project_urls": urls}, validate=False)
+
+        with pytest.raises(metadata.InvalidMetadata):
+            meta.project_urls  # noqa: B018
+
+    @pytest.mark.parametrize(
+        "field", ["just-a-url", "Documentation, ", ", https://example.com"]
+    )
+    def test_invalid_project_url_from_email(self, field: str) -> None:
+        raw = f"Metadata-Version: 2.4\nName: x\nVersion: 1\nProject-URL: {field}\n"
+
+        with pytest.raises(ExceptionGroup) as exc_info:
+            metadata.Metadata.from_email(raw, validate=True)
+
+        assert len(exc_info.value.exceptions) == 1
+        assert isinstance(exc_info.value.exceptions[0], metadata.InvalidMetadata)
+        assert exc_info.value.exceptions[0].field == "project-url"
+
     @pytest.mark.parametrize("specifier", [">=3", ">2.6,!=3.0.*,!=3.1.*", "~=2.6"])
     def test_valid_requires_python(self, specifier: str) -> None:
         expected = specifiers.SpecifierSet(specifier)
