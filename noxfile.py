@@ -42,30 +42,26 @@ if packaging.version.Version("2026.08.10") <= NOX_VERSION:
     nox.options.allow_parallel = True
 
 ROOT = Path(__file__).resolve().parent
-PROJECT_FILE = ROOT / "pyproject.toml"
-PYPROJECT = nox.project.load_toml(PROJECT_FILE)
+PYPROJECT = nox.project.load_toml("pyproject.toml")
 PYTHON_VERSIONS = nox.project.python_versions(PYPROJECT)
 DEV_LOCK = ROOT / "pylock.dev.toml"
 USE_DEV_LOCK = os.environ.get("PACKAGING_NOX_USE_LOCK") != "0"
+HYPOTHESIS_BINARY_ONLY = ("--only-binary", "hypothesis")
 
 # Interpreters that run the tests without coverage, because tracing is too slow
 # there: PyPy, and free-threaded 3.13, which has no fast C tracer.
 NO_COVERAGE = {"pypy", "3.13t"}
 
 
-def _install_group(
-    session: nox.Session, group: str, *, locked: bool = USE_DEV_LOCK
-) -> None:
-    """Install a dependency group with the session's installer."""
-    use_uv = session.venv_backend == "uv"
-    if not use_uv:
-        session.install("pip>=26.3")
-
-    if not locked:
-        session.install("--group", f"{PROJECT_FILE}:{group}")
-    elif use_uv:
+def _install_group(session: nox.Session, group: str) -> None:
+    """Install a development dependency group."""
+    if not USE_DEV_LOCK:
+        options = HYPOTHESIS_BINARY_ONLY if group == "test" else ()
+        session.install(*options, *nox.project.dependency_groups(PYPROJECT, group))
+    elif session.venv_backend == "uv":
         session.install("-r", str(DEV_LOCK), "--group", group)
     else:
+        session.install("pip>=26.3")
         session.install("--group", f"{DEV_LOCK}:{group}")
 
 
@@ -156,9 +152,9 @@ def property_tests(session: nox.Session) -> None:
 @nox.session(python="3.14", default=False)
 def locks(session: nox.Session) -> None:
     """Check or refresh the development lock with the pinned resolver."""
-    _install_group(session, "locks", locked=False)
-    # Expose the groups included by dev for individual CI sessions.
-    groups = [
+    session.install(*nox.project.dependency_groups(PYPROJECT, "locks"))
+
+    included_groups = [
         entry["include-group"]
         for entry in PYPROJECT["dependency-groups"]["dev"]
         if isinstance(entry, dict)
@@ -170,7 +166,7 @@ def locks(session: nox.Session) -> None:
         DEV_LOCK.name,
         "--groups",
         "dev",
-        *groups,
+        *included_groups,
         *session.posargs,
     )
 
@@ -591,7 +587,7 @@ def update_licenses(session: nox.Session) -> None:
     """
     Update licenses.
     """
-    _install_group(session, "licenses")
+    session.install("httpx")
     session.run("python", "tasks/licenses.py")
 
 

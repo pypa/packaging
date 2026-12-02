@@ -59,9 +59,6 @@ dev = [
   { include-group = "docs" },
   { include-group = "benchmark" },
   { include-group = "lint" },
-  "nox>=2025.02.09",
-  { include-group = "locks" },
-  { include-group = "licenses" },
 ]
 
 editable-build = ["flit_core>=3.12"]
@@ -72,7 +69,6 @@ lint = [
   { include-group = "editable-build" },
 ]
 locks = ["nab==0.0.32"]
-licenses = ["httpx"]
 
 [tool.flit.sdist]
 include = ["tests/", "docs/", "CHANGELOG.rst"]
@@ -219,7 +215,6 @@ platforms = [
   "windows_amd64",
 ]
 
-# Python before 3.13 has no free-threaded build, so add those builds separately.
 [[tool.nab.matrix.include]]
 python = ">=3.13,<3.16"
 free-threaded = true
@@ -258,19 +253,6 @@ platforms = [
 # Hypothesis cannot be built from source on PyPy or free-threaded Python.
 [tool.nab.packages.hypothesis]
 dist-policy = "wheel-only"
-
-# Admit the released locker, its components, and their packaging requirement.
-[[tool.nab.package-rules]]
-match = [
-  "nab==0.0.32",
-  "nab-index==0.0.32",
-  "nab-markersets==0.0.32",
-  "nab-project==0.0.32",
-  "nab-provider==0.0.32",
-  "nab-resolver==0.0.32",
-  "packaging==26.4",
-]
-uploaded-prior-to = "2026-12-01T05:23:00Z"
 
 # PyYAML's sdist marks Requires-Python as dynamic, even though setup.py fixes it.
 [tool.nab.packages."pyyaml==6.0.3"]

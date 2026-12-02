@@ -66,9 +66,7 @@ dependency-groups = [
     "benchmark",
     "dev",
     "docs",
-    "licenses",
     "lint",
-    "locks",
     "test",
 ]
 created-by = "nab"
@@ -116,61 +114,6 @@ size = 13929
 
 [packages.wheels.hashes]
 sha256 = "fc6786402dc3fcb2de3cabd5fe455a2db534b371124f1f21de8731783dec828b"
-
-[[packages]]
-name = "anyio"
-version = "4.16.0"
-marker = "\"dev\" in dependency_groups or \"licenses\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "exceptiongroup" },
-    { name = "idna" },
-    { name = "typing-extensions" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "anyio-4.16.0.tar.gz"
-upload-time = 2026-11-01T11:20:07.282381+00:00
-url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz"
-size = 310971
-
-[packages.sdist.hashes]
-sha256 = "59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb"
-
-[[packages.wheels]]
-name = "anyio-4.16.0-py3-none-any.whl"
-upload-time = 2026-11-01T11:20:05.590351+00:00
-url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl"
-size = 134521
-
-[packages.wheels.hashes]
-sha256 = "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026"
-
-[[packages]]
-name = "argcomplete"
-version = "3.8.0"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.10"
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "argcomplete-3.8.0.tar.gz"
-upload-time = 2026-11-22T04:11:04.043227+00:00
-url = "https://files.pythonhosted.org/packages/19/0d/ca63f1b8b706c70590d0a4acc9c3c94ea8ed4dd9c83b4f7af195868abe76/argcomplete-3.8.0.tar.gz"
-size = 82835
-
-[packages.sdist.hashes]
-sha256 = "0114d634013e11ac92cc329b3a7d886c3506e98ddc7bb23c99b1782aacc8b8bd"
-
-[[packages.wheels]]
-name = "argcomplete-3.8.0-py3-none-any.whl"
-upload-time = 2026-11-22T04:11:02.931024+00:00
-url = "https://files.pythonhosted.org/packages/bb/4e/13adf25ba197e8b9abf9d99836e5346560b6467d9aa9cace98dddabd5450/argcomplete-3.8.0-py3-none-any.whl"
-size = 45456
-
-[packages.wheels.hashes]
-sha256 = "1fcc7b143e22a22b04629773a40751fb78976bc9cc0912f1fef6c70b51b48ef9"
 
 [[packages]]
 name = "asv"
@@ -301,22 +244,6 @@ size = 51972
 sha256 = "b4a4360abe63d64cd0ab4a28377b56ff4e2c13b6760bd0c8062feb4a6a5642fb"
 
 [[packages]]
-name = "attrs"
-version = "26.1.0"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.9"
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "attrs-26.1.0-py3-none-any.whl"
-upload-time = 2026-03-19T14:22:23.645947+00:00
-url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl"
-size = 67548
-
-[packages.wheels.hashes]
-sha256 = "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
-
-[[packages]]
 name = "babel"
 version = "2.19.0"
 marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups"
@@ -371,7 +298,7 @@ sha256 = "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"
 [[packages]]
 name = "build"
 version = "1.6.1"
-marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"lint\" in dependency_groups or \"locks\" in dependency_groups"
+marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"lint\" in dependency_groups"
 requires-python = ">=3.10"
 dependencies = [
     { name = "colorama" },
@@ -403,7 +330,7 @@ sha256 = "ecd351a4be9d35a9eaaba244a7687143c9c7d4aea6ac964e7e7ddab20cbcf4e7"
 [[packages]]
 name = "certifi"
 version = "2026.11.20"
-marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"licenses\" in dependency_groups or \"lint\" in dependency_groups"
+marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups"
 requires-python = ">=3.7"
 index = "https://pypi.org/simple/"
 
@@ -949,7 +876,7 @@ sha256 = "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132"
 [[packages]]
 name = "colorama"
 version = "0.4.6"
-marker = "(\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups or \"locks\" in dependency_groups or \"test\" in dependency_groups) and sys_platform == \"win32\""
+marker = "(\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups or \"test\" in dependency_groups) and sys_platform == \"win32\""
 requires-python = "!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7"
 index = "https://pypi.org/simple/"
 
@@ -961,25 +888,6 @@ size = 25335
 
 [packages.wheels.hashes]
 sha256 = "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
-
-[[packages]]
-name = "colorlog"
-version = "6.12.0"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.6"
-dependencies = [
-    { name = "colorama" },
-]
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "colorlog-6.12.0-py3-none-any.whl"
-upload-time = 2026-07-23T13:40:39.562968+00:00
-url = "https://files.pythonhosted.org/packages/d4/19/0b6647bf5e331521e55d2b63bfbdc210bd9cd605189273f03614a05f702d/colorlog-6.12.0-py3-none-any.whl"
-size = 12239
-
-[packages.wheels.hashes]
-sha256 = "30d392604e9110045a2c2aeefc27d7a017abbab63f3a8aee594eac0801df784e"
 
 [[packages]]
 name = "coverage"
@@ -1633,26 +1541,6 @@ size = 5058280
 sha256 = "ce47f66801c20ec6c6632453bb5960fe38939e9306970b48b3a5a26de7745d94"
 
 [[packages]]
-name = "dependency-groups"
-version = "1.3.2"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.9"
-dependencies = [
-    { name = "packaging" },
-    { name = "tomli" },
-]
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "dependency_groups-1.3.2-py3-none-any.whl"
-upload-time = 2026-08-22T02:43:28.853754+00:00
-url = "https://files.pythonhosted.org/packages/a1/e4/da5f2f176050efcfb9222a76a3e81c41f69f775be8e563b76ca4292a134f/dependency_groups-1.3.2-py3-none-any.whl"
-size = 9802
-
-[packages.wheels.hashes]
-sha256 = "8c337f7b92445823b0d0ea507f611390c58dcd2112be00aebcd738a2ca7a1c64"
-
-[[packages]]
 name = "distlib"
 version = "0.4.4"
 marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups"
@@ -1686,7 +1574,7 @@ sha256 = "dafca5b9e384f0e419294eb4d2ff9fa826435bf15f15b7bd45723e8ad76811b2"
 [[packages]]
 name = "exceptiongroup"
 version = "1.3.2"
-marker = "(\"dev\" in dependency_groups or \"licenses\" in dependency_groups or \"test\" in dependency_groups) and python_version == \"3.10\""
+marker = "(\"dev\" in dependency_groups or \"test\" in dependency_groups) and python_version == \"3.10\""
 requires-python = ">=3.7"
 dependencies = [
     { name = "typing-extensions" },
@@ -1766,89 +1654,6 @@ size = 339262
 
 [packages.wheels.hashes]
 sha256 = "bb0ead5309f9500130665a26bee87693c41ce4dbdff864dbfb6b0dae4673d24f"
-
-[[packages]]
-name = "h11"
-version = "0.16.0"
-marker = "\"dev\" in dependency_groups or \"licenses\" in dependency_groups"
-requires-python = ">=3.8"
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "h11-0.16.0-py3-none-any.whl"
-upload-time = 2025-04-24T03:35:24.344199+00:00
-url = "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl"
-size = 37515
-
-[packages.wheels.hashes]
-sha256 = "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
-
-[[packages]]
-name = "httpcore"
-version = "1.0.9"
-marker = "\"dev\" in dependency_groups or \"licenses\" in dependency_groups"
-requires-python = ">=3.8"
-dependencies = [
-    { name = "certifi" },
-    { name = "h11" },
-]
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "httpcore-1.0.9-py3-none-any.whl"
-upload-time = 2025-04-24T22:06:20.566605+00:00
-url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl"
-size = 78784
-
-[packages.wheels.hashes]
-sha256 = "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
-
-[[packages]]
-name = "httpx"
-version = "0.28.1"
-marker = "\"dev\" in dependency_groups or \"licenses\" in dependency_groups"
-requires-python = ">=3.8"
-dependencies = [
-    { name = "anyio" },
-    { name = "certifi" },
-    { name = "httpcore" },
-    { name = "idna" },
-]
-index = "https://pypi.org/simple/"
-
-[[packages.wheels]]
-name = "httpx-0.28.1-py3-none-any.whl"
-upload-time = 2024-12-06T15:37:21.509172+00:00
-url = "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl"
-size = 73517
-
-[packages.wheels.hashes]
-sha256 = "d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"
-
-[[packages]]
-name = "humanize"
-version = "4.16.0"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.10"
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "humanize-4.16.0.tar.gz"
-upload-time = 2026-06-30T16:17:29.859993+00:00
-url = "https://files.pythonhosted.org/packages/0a/ea/13a1ef3c12d12662905801495283530251918b70d62d368f1d2e0272c70d/humanize-4.16.0.tar.gz"
-size = 89515
-
-[packages.sdist.hashes]
-sha256 = "7dc2244a2f84a4bfb1d36c37bac80cd78e35cdc5c119206d87b018e1445f3a3f"
-
-[[packages.wheels]]
-name = "humanize-4.16.0-py3-none-any.whl"
-upload-time = 2026-06-30T16:17:28.360556+00:00
-url = "https://files.pythonhosted.org/packages/b0/aa/0b7365d30fed43e7a3449aba1fe20a0a7174d9cf13e282af4e69ac825441/humanize-4.16.0-py3-none-any.whl"
-size = 137209
-
-[packages.wheels.hashes]
-sha256 = "353eb2f34c09d098b2880eee8bef21832eae6d174f48c5762fff7e5fcb74d01d"
 
 [[packages]]
 name = "hypothesis"
@@ -1993,7 +1798,7 @@ sha256 = "f5ec41ed2629a508f5d0988eda142e190c9c6da971100612c4de9ad9f9b237ca"
 [[packages]]
 name = "idna"
 version = "3.20"
-marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"licenses\" in dependency_groups or \"lint\" in dependency_groups"
+marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups"
 requires-python = ">=3.9"
 index = "https://pypi.org/simple/"
 
@@ -2034,7 +1839,7 @@ sha256 = "ea0c9a0384df69ed86a943a15cde37d0360b82491b3910dc2215e202e62b5b02"
 [[packages]]
 name = "importlib-metadata"
 version = "9.0.1"
-marker = "(\"lint\" in dependency_groups and (python_version == \"3.10\" or python_version == \"3.11\")) or \"benchmark\" in dependency_groups or \"dev\" in dependency_groups or (\"locks\" in dependency_groups and python_full_version < \"3.10.2\")"
+marker = "(\"lint\" in dependency_groups and (python_version == \"3.10\" or python_version == \"3.11\")) or \"benchmark\" in dependency_groups or \"dev\" in dependency_groups"
 requires-python = ">=3.10"
 dependencies = [
     { name = "zipp" },
@@ -2083,31 +1888,6 @@ size = 7552
 
 [packages.wheels.hashes]
 sha256 = "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
-
-[[packages]]
-name = "installer"
-version = "1.1.0"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "installer-1.1.0.tar.gz"
-upload-time = 2026-10-12T19:35:52.851170+00:00
-url = "https://files.pythonhosted.org/packages/56/d3/2fab33d15004d41ae8e7b5d3e310510f7f34a7e1dd032a3e60d8b38d8fba/installer-1.1.0.tar.gz"
-size = 481257
-
-[packages.sdist.hashes]
-sha256 = "5adc0c01ce62d809989e246987cd68944fe5df8af562d0358f65b2ab15cb5de7"
-
-[[packages.wheels]]
-name = "installer-1.1.0-py3-none-any.whl"
-upload-time = 2026-10-12T19:35:51.096942+00:00
-url = "https://files.pythonhosted.org/packages/d7/7a/63547a792a12148882205d79e07644091d5b7690f40c2bb9d41452a8bdc2/installer-1.1.0-py3-none-any.whl"
-size = 464466
-
-[packages.wheels.hashes]
-sha256 = "f55f5728ff61d3dd54dbc5a397cf3f7307cb64b180c20b72afbebf01c9e2c8a0"
 
 [[packages]]
 name = "jaraco-classes"
@@ -2715,196 +2495,6 @@ size = 72226
 sha256 = "4b65538ae22f6fed0ce4874efd317463a7489796a0939fa66824dd542125a192"
 
 [[packages]]
-name = "nab"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "nab-index" },
-    { name = "nab-markersets" },
-    { name = "nab-project" },
-    { name = "nab-provider" },
-    { name = "nab-resolver" },
-    { name = "packaging" },
-    { name = "tomli" },
-    { name = "typing-extensions" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:22:12.900266+00:00
-url = "https://files.pythonhosted.org/packages/9a/af/8ca2139a24ff3d3d10fead0da4f08817deeb4242a9eff8b4fe87b830d73b/nab-0.0.32.tar.gz"
-size = 427631
-
-[packages.sdist.hashes]
-sha256 = "85f1c6fce731ff60df8ff86db5df9433eefd673387db1414ec6a8d8679efda22"
-
-[[packages.wheels]]
-name = "nab-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:22:11.742729+00:00
-url = "https://files.pythonhosted.org/packages/da/a9/25b5747fb5699ddf3bd6856ba3502f699e44bc4064ea57d5aabe6bcfc72c/nab-0.0.32-py3-none-any.whl"
-size = 173299
-
-[packages.wheels.hashes]
-sha256 = "1b2d61520cdb4c0c3a3972bded8b213787f286e500f0a2a4e31039566bcc1978"
-
-[[packages]]
-name = "nab-index"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "nab-provider" },
-    { name = "nab-resolver" },
-    { name = "packaging" },
-    { name = "truststore" },
-    { name = "typing-extensions" },
-    { name = "urllib3" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab_index-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:21:56.868832+00:00
-url = "https://files.pythonhosted.org/packages/ea/8c/1f4f2822c2233e85656993f00233a931a8b6891f77a3bd8cf1ff04af41fd/nab_index-0.0.32.tar.gz"
-size = 268814
-
-[packages.sdist.hashes]
-sha256 = "a20f2fb84f21f933e36701f0df393f14372be1be9d86358a1c982b8ae2f6706d"
-
-[[packages.wheels]]
-name = "nab_index-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:21:54.701676+00:00
-url = "https://files.pythonhosted.org/packages/d7/df/a07a038be989c4fe7cdec21dd011273ff8a1715c3a5e5af6e8863f04663a/nab_index-0.0.32-py3-none-any.whl"
-size = 111831
-
-[packages.wheels.hashes]
-sha256 = "2b414ddca619f18498ce74c298fb5883dc5c7e0e54ec0bbd049a00204b8d1f14"
-
-[[packages]]
-name = "nab-markersets"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "nab-resolver" },
-    { name = "packaging" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab_markersets-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:21:38.033595+00:00
-url = "https://files.pythonhosted.org/packages/cd/01/3ce31549e839f4a69ed4cf61de234a87f6aa5b74f74955f6b0d6157adfdd/nab_markersets-0.0.32.tar.gz"
-size = 111048
-
-[packages.sdist.hashes]
-sha256 = "fa4f096bba17eb9f7db37cadc0ded15a90b3029f96bab4c1e31927acc6e3d8f3"
-
-[[packages.wheels]]
-name = "nab_markersets-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:21:36.378313+00:00
-url = "https://files.pythonhosted.org/packages/35/be/252a2fd6a266bd2d02186f50d716f807d681761bd9f40e51fd2a231e360d/nab_markersets-0.0.32-py3-none-any.whl"
-size = 45948
-
-[packages.wheels.hashes]
-sha256 = "d5adc77d55d4e92457f33229e6b00b943d086a08495b0b28d586ce8d5c1ab6fd"
-
-[[packages]]
-name = "nab-project"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "build" },
-    { name = "installer" },
-    { name = "nab-index" },
-    { name = "nab-markersets" },
-    { name = "nab-provider" },
-    { name = "nab-resolver" },
-    { name = "packaging" },
-    { name = "pyproject-hooks" },
-    { name = "tomli" },
-    { name = "typing-extensions" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab_project-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:22:04.932689+00:00
-url = "https://files.pythonhosted.org/packages/88/f4/fbb4106f699e466be48af2d8dfe49fdc795ef8acc408c40d1ab86a47f272/nab_project-0.0.32.tar.gz"
-size = 695522
-
-[packages.sdist.hashes]
-sha256 = "9f00e1b5da6d5e74c789c5e7e7d85a87d66f8376ade5ff730a491178af998a4b"
-
-[[packages.wheels]]
-name = "nab_project-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:22:03.629231+00:00
-url = "https://files.pythonhosted.org/packages/25/76/62f31a3b379e82906fc5b5dde7cba1f37a07d84ff8fa6fb5a1d2bdfe5862/nab_project-0.0.32-py3-none-any.whl"
-size = 225127
-
-[packages.wheels.hashes]
-sha256 = "d395f281f61e58a77ba2fbd761308cd2ce04efc4bf4415d35c3bccccdb9ad5b3"
-
-[[packages]]
-name = "nab-provider"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "nab-markersets" },
-    { name = "nab-resolver" },
-    { name = "packaging" },
-    { name = "typing-extensions" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab_provider-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:21:46.440885+00:00
-url = "https://files.pythonhosted.org/packages/59/3f/a3e18802bf86ff0381fb3ba52651cf0599dc3d21d3645eff77e06f654f59/nab_provider-0.0.32.tar.gz"
-size = 468484
-
-[packages.sdist.hashes]
-sha256 = "c232721133b7ed5d6a38479da7b4de7b127a26ef88ae1e7806bcc2c44eae3b37"
-
-[[packages.wheels]]
-name = "nab_provider-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:21:44.919081+00:00
-url = "https://files.pythonhosted.org/packages/86/a9/d2a508e02be93b2992d3d5709d2d717d0ca7ad6111086f9ffdba232c7cc8/nab_provider-0.0.32-py3-none-any.whl"
-size = 243461
-
-[packages.wheels.hashes]
-sha256 = "e4aeed83753eec71d447198ade51f44469b12cd8a5bcf801eda5bbd04a786e8f"
-
-[[packages]]
-name = "nab-resolver"
-version = "0.0.32"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nab_resolver-0.0.32.tar.gz"
-upload-time = 2026-12-01T05:21:29.640181+00:00
-url = "https://files.pythonhosted.org/packages/e2/a8/5d0f875c9de58fec5932c35251378de9b37bbca8c7f22e3a55f0d8188a8d/nab_resolver-0.0.32.tar.gz"
-size = 189671
-
-[packages.sdist.hashes]
-sha256 = "9384c343a456ab4ff19762f1d7c012c99dbf9c37be9e56493f871cfe5b30910a"
-
-[[packages.wheels]]
-name = "nab_resolver-0.0.32-py3-none-any.whl"
-upload-time = 2026-12-01T05:21:28.567593+00:00
-url = "https://files.pythonhosted.org/packages/9e/91/877103795457717b4837e2df46389f369ec75074606fba5e8b53db2ed159/nab_resolver-0.0.32-py3-none-any.whl"
-size = 73072
-
-[packages.wheels.hashes]
-sha256 = "ff50ac51c23a03eeaed050f7624c8caff90640fd61aed8e722a83fb3b650cf74"
-
-[[packages]]
 name = "nh3"
 version = "0.3.8"
 marker = "\"dev\" in dependency_groups or \"lint\" in dependency_groups"
@@ -3038,46 +2628,9 @@ size = 652686
 sha256 = "835514cc418afe7815af9855b7461bd050a0eaa5a40487fc369b69d63b60dbff"
 
 [[packages]]
-name = "nox"
-version = "2026.10.20"
-marker = "\"dev\" in dependency_groups"
-requires-python = ">=3.10"
-dependencies = [
-    { name = "argcomplete" },
-    { name = "attrs" },
-    { name = "colorlog" },
-    { name = "dependency-groups" },
-    { name = "humanize" },
-    { name = "packaging" },
-    { name = "platformdirs" },
-    { name = "python-discovery" },
-    { name = "tomli" },
-    { name = "virtualenv" },
-]
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "nox-2026.10.20.tar.gz"
-upload-time = 2026-10-20T22:07:44.499833+00:00
-url = "https://files.pythonhosted.org/packages/8c/ae/44b519e4074993256fa713a56d97a9e50e2afe0452e8486eaf41e235171f/nox-2026.10.20.tar.gz"
-size = 4085873
-
-[packages.sdist.hashes]
-sha256 = "5da57c009c3dfdd762c068d9079b17966ec967a9eb02cd8ebcf016a946eaf67f"
-
-[[packages.wheels]]
-name = "nox-2026.10.20-py3-none-any.whl"
-upload-time = 2026-10-20T22:07:42.255451+00:00
-url = "https://files.pythonhosted.org/packages/81/5e/91e4a29b20c652283d9dc055400e8259a16a7f957db935f0d9814699a032/nox-2026.10.20-py3-none-any.whl"
-size = 99068
-
-[packages.wheels.hashes]
-sha256 = "7aff12bb01471f5b087ada34cf0dbe452b02d840593f2e2afecc4bf6e6d6cd3f"
-
-[[packages]]
 name = "packaging"
 version = "26.4"
-marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups or \"locks\" in dependency_groups or \"test\" in dependency_groups"
+marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups or \"test\" in dependency_groups"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
@@ -3338,7 +2891,7 @@ sha256 = "5b223d6027d0619584116a0cbc28e8d2e378f7a79c1e5e024f9ff3b673c58506"
 [[packages]]
 name = "pyproject-hooks"
 version = "1.3.3"
-marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"lint\" in dependency_groups or \"locks\" in dependency_groups"
+marker = "\"benchmark\" in dependency_groups or \"dev\" in dependency_groups or \"lint\" in dependency_groups"
 requires-python = ">=3.8"
 index = "https://pypi.org/simple/"
 
@@ -4205,7 +3758,7 @@ sha256 = "f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3"
 [[packages]]
 name = "tomli"
 version = "2.5.0"
-marker = "(python_version == \"3.10\" and (\"benchmark\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups)) or \"dev\" in dependency_groups or \"locks\" in dependency_groups or (\"test\" in dependency_groups and python_full_version < \"3.11.0a7.dev0\")"
+marker = "(python_version == \"3.10\" and (\"benchmark\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups)) or (python_full_version < \"3.11.0a7.dev0\" and (\"dev\" in dependency_groups or \"test\" in dependency_groups))"
 requires-python = ">=3.8"
 index = "https://pypi.org/simple/"
 
@@ -4255,285 +3808,6 @@ size = 112742
 sha256 = "c804ae44fe7b4bab5da295e4f980a1ff04670bca9d23fe0a4e887e08ebd741a8"
 
 [[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-macosx_10_13_x86_64.whl"
-upload-time = 2026-10-07T12:22:27.444583+00:00
-url = "https://files.pythonhosted.org/packages/52/ed/7baa86f87493646a594de388c7c1c40a39dd0461f7e9c0359cbeefc91fe8/tomli-2.5.0-cp312-cp312-macosx_10_13_x86_64.whl"
-size = 164854
-
-[packages.wheels.hashes]
-sha256 = "1f4a40d03fb9f63424f0979855bdeaf44dd7696b8d59501822c10ed30ba532df"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:22:28.679365+00:00
-url = "https://files.pythonhosted.org/packages/a5/b1/44c0341f2224397855723c7a8a39f718ea6fcbcc3dacc66e5aeca0f334e3/tomli-2.5.0-cp312-cp312-macosx_11_0_arm64.whl"
-size = 164074
-
-[packages.wheels.hashes]
-sha256 = "9ebf8d19b17bd0daeb7b7dec81a946a439b753942fd0210d6e96c532249eea6b"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:22:29.804988+00:00
-url = "https://files.pythonhosted.org/packages/23/04/e2d5b7d3fba47adedb23de616c16d428ea076c79a3d8e1d95d649ffe197e/tomli-2.5.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 274274
-
-[packages.wheels.hashes]
-sha256 = "bf0b5e8e0f68ebb494356e577c06c139161efd8d3b9050f93b39b7c26cc54ff0"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:22:31.297002+00:00
-url = "https://files.pythonhosted.org/packages/43/90/6090e706ff27a6f89f4a40578e3324b95c3cd8c4150868aabf33a8f414c3/tomli-2.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 286435
-
-[packages.wheels.hashes]
-sha256 = "6cf74416bdc94ae458b14e37286c1073081850ac8459a00d0c5efef5d44294c6"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-musllinux_1_2_x86_64.whl"
-upload-time = 2026-10-07T12:22:33.745114+00:00
-url = "https://files.pythonhosted.org/packages/12/25/3c0cb485b98e9cfac495629b1c93c87ccf0b72fbe9d2689fd8fe62c6d5a3/tomli-2.5.0-cp312-cp312-musllinux_1_2_x86_64.whl"
-size = 286177
-
-[packages.wheels.hashes]
-sha256 = "ed53f7e89bb04f6d9e8e7799112360b0c4d5cbff067de0814c98c37c39b920f7"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp312-cp312-win_amd64.whl"
-upload-time = 2026-10-07T12:22:36.162724+00:00
-url = "https://files.pythonhosted.org/packages/de/32/5d6d8f42fc9a05fce69354e00ff256484192f5f2fc9a2165718fa0de61ec/tomli-2.5.0-cp312-cp312-win_amd64.whl"
-size = 112722
-
-[packages.wheels.hashes]
-sha256 = "bd05de8c1698f8413dd7d869492693a0bf2211543b787ac78cd5e7536af1a6d7"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp313-cp313-macosx_10_13_x86_64.whl"
-upload-time = 2026-10-07T12:22:38.373795+00:00
-url = "https://files.pythonhosted.org/packages/42/e5/51736d70da209350969e15aca5c5ab6e2ce1ea87a0a892a6c13aec172a86/tomli-2.5.0-cp313-cp313-macosx_10_13_x86_64.whl"
-size = 163328
-
-[packages.wheels.hashes]
-sha256 = "943276cf269e0071948d9ff697159c1735e623c1151d88abb09b74659ef0cbea"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp313-cp313-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:22:39.673044+00:00
-url = "https://files.pythonhosted.org/packages/ec/55/086f80dab4ab497602644274e6dea7ec5dd0b4e262e443a8ad3bb7edee2d/tomli-2.5.0-cp313-cp313-macosx_11_0_arm64.whl"
-size = 162246
-
-[packages.wheels.hashes]
-sha256 = "463b16086865b97facd8d0b3fb4cb7c544e3f58d2a69dc3113d6db9653fdb043"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:22:41.080605+00:00
-url = "https://files.pythonhosted.org/packages/aa/eb/3ecc94459f3635c92321f4e7bde571323fdb2267c50e19e3188a281eae3b/tomli-2.5.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 272655
-
-[packages.wheels.hashes]
-sha256 = "1245a6638fc4bb0a60af38a7d45413db34a13842027c77597c712c998c62fdf0"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:22:42.222097+00:00
-url = "https://files.pythonhosted.org/packages/c0/d7/494fd1f0c37a621f1ad9975c2efadb523e8101f144ed6edb2e7fe64738f2/tomli-2.5.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 283595
-
-[packages.wheels.hashes]
-sha256 = "5d8bac3d603c97e6854424e5b2b5b741bdbde387e09f162fb0446812b4a8362b"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp313-cp313-win_amd64.whl"
-upload-time = 2026-10-07T12:22:47.647974+00:00
-url = "https://files.pythonhosted.org/packages/dc/98/d52024bb5b0ff68b4f0d276d867f634c84a67319a7e9f6b7708a37742333/tomli-2.5.0-cp313-cp313-win_amd64.whl"
-size = 113301
-
-[packages.wheels.hashes]
-sha256 = "fd4dc129784e0c5335bd4e61dfcc4487499a013419e655cf2da1d091b7e0efdc"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314-macosx_10_15_x86_64.whl"
-upload-time = 2026-10-07T12:22:50.088020+00:00
-url = "https://files.pythonhosted.org/packages/e4/49/caf6b307766eb9567664a8707e9d6be5fcc0e8903f18781c6677a60d80c7/tomli-2.5.0-cp314-cp314-macosx_10_15_x86_64.whl"
-size = 162899
-
-[packages.wheels.hashes]
-sha256 = "d3182ee2d887e507bd67319a0a61105d1dd33facc111329559a233b772c1a105"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:22:51.558392+00:00
-url = "https://files.pythonhosted.org/packages/d3/c8/68cfce773a2733a49c74f99d627fb461bd990756860099eac25617889585/tomli-2.5.0-cp314-cp314-macosx_11_0_arm64.whl"
-size = 162080
-
-[packages.wheels.hashes]
-sha256 = "521345fd1f19d45b8df87657aaa38b6f2ca3800059fadf428e7ebf479a383646"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:22:52.918661+00:00
-url = "https://files.pythonhosted.org/packages/7e/b2/e5bb8651fdad593f670501a7d718b1a7f73f064d44dea15e04c04dfef45d/tomli-2.5.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 273380
-
-[packages.wheels.hashes]
-sha256 = "6e95c7614e705bfe2b04b27aa124adec59752d15813df37e2156747cab3a006b"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:22:54.173038+00:00
-url = "https://files.pythonhosted.org/packages/8d/d2/9e2d7f8b1dfe0e2b34c245986ebd55c4c553ea4ce6c47c443b332673253f/tomli-2.5.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 283228
-
-[packages.wheels.hashes]
-sha256 = "7ac2027d37c3afbdf4bdd377f2676f6f1d2122a5be1f1137b49dced590b37e75"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314-win_amd64.whl"
-upload-time = 2026-10-07T12:22:59.200797+00:00
-url = "https://files.pythonhosted.org/packages/54/0b/bdacf05f963bd6026ebf6eeb0beda847d1d60e03e440725c64a4e08a0afd/tomli-2.5.0-cp314-cp314-win_amd64.whl"
-size = 114621
-
-[packages.wheels.hashes]
-sha256 = "f4b653094e18f9031102d3a1da5c729c8f222d85225b18037dac621695e46e1a"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314t-macosx_10_15_x86_64.whl"
-upload-time = 2026-10-07T12:23:01.914121+00:00
-url = "https://files.pythonhosted.org/packages/b9/20/1f88f19427d380a40e90a770e087489eaafe4aeee070ae88ed2bbec00acd/tomli-2.5.0-cp314-cp314t-macosx_10_15_x86_64.whl"
-size = 171814
-
-[packages.wheels.hashes]
-sha256 = "e9e15b4a6c7dd6b85b5fbab29488a73f1f70de516942308daa266bf0e0aeb0d4"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314t-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:23:03.180160+00:00
-url = "https://files.pythonhosted.org/packages/d0/56/cbe5079c9f9a54b9b3e27fc82f08f3cb36edee75561679f53d2380c801d6/tomli-2.5.0-cp314-cp314t-macosx_11_0_arm64.whl"
-size = 171324
-
-[packages.wheels.hashes]
-sha256 = "e12bbcd32897272fb05929110362ae9ff4c1b9bb26bd9e971e71dcd3275b4c3d"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:23:04.345752+00:00
-url = "https://files.pythonhosted.org/packages/2b/30/1d53fd3b0f1cb3ba542e345ec32c26aefdddc4e829e4f3429af8a4f27782/tomli-2.5.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 297441
-
-[packages.wheels.hashes]
-sha256 = "20aa36de8f2cf87237143bc1fa1aae8d6612c09118f4da21c6a684db5dd1f6f9"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:23:05.671523+00:00
-url = "https://files.pythonhosted.org/packages/66/d9/0800acb6a111686f764c1b91ef15cc42a20a66a46013bb42220f1d2c61c1/tomli-2.5.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 307476
-
-[packages.wheels.hashes]
-sha256 = "22185fad8a1e622f064e78008018a0dd3323550dcb479cb7a1d296888d74024f"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp314-cp314t-win_amd64.whl"
-upload-time = 2026-10-07T12:23:11.486175+00:00
-url = "https://files.pythonhosted.org/packages/72/34/4cca9739254130627bde87500b3f2b512154fe2f278efa7e2a5e10ad4bcb/tomli-2.5.0-cp314-cp314t-win_amd64.whl"
-size = 117814
-
-[packages.wheels.hashes]
-sha256 = "f15e3e0b835a6d68b10c86bf80a3149780498d6911c93c3ffd1861d19f9200f1"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315-macosx_10_15_x86_64.whl"
-upload-time = 2026-10-07T12:23:13.941700+00:00
-url = "https://files.pythonhosted.org/packages/66/98/316fdc00f8c0939e6fe50461dd343c162d3ad51d1286eb25b7db54361d50/tomli-2.5.0-cp315-cp315-macosx_10_15_x86_64.whl"
-size = 162775
-
-[packages.wheels.hashes]
-sha256 = "a525685c2f97da40762b8695eb7aa0af4c8344ca1905c73e4e29cb04d34607dc"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:23:15.215497+00:00
-url = "https://files.pythonhosted.org/packages/c5/22/7b10fa5bb01c9539f53f69b619361b19350acc73657772ea7ac70ba309a8/tomli-2.5.0-cp315-cp315-macosx_11_0_arm64.whl"
-size = 161406
-
-[packages.wheels.hashes]
-sha256 = "9dbb18c1cfb2f6517942fc9314437f66aa06d94436ffb1f06102ef3572f35276"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:23:16.471112+00:00
-url = "https://files.pythonhosted.org/packages/9c/e7/1a069d86dfd20f1f84f71c63faed9f83c1d890bc06c27d82dc7d888fb573/tomli-2.5.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 273855
-
-[packages.wheels.hashes]
-sha256 = "752e8b1aa6a4367ef8bf6a1a1e005540f7ed055ba36d7193796812ca5404eb52"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:23:18.166140+00:00
-url = "https://files.pythonhosted.org/packages/ae/83/d1ef43d1687d092ab9c235455c76e6e709483b346b056f086095c7c263a5/tomli-2.5.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 284910
-
-[packages.wheels.hashes]
-sha256 = "c47300f9bf791808f77d82747691c4bb09cb14bdf3060cca99b42cdc4361d5a7"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315-win_amd64.whl"
-upload-time = 2026-10-07T12:23:23.098344+00:00
-url = "https://files.pythonhosted.org/packages/4c/bd/31a3790c11d6ea95fcf5e6022ac0f8d0543c9b61120b730fc481bd43d3b4/tomli-2.5.0-cp315-cp315-win_amd64.whl"
-size = 114589
-
-[packages.wheels.hashes]
-sha256 = "d747252933c8a65ef6bd8da0fbb7ce28a90eb6119d8cd00772cd528aa07b68d5"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315t-macosx_10_15_x86_64.whl"
-upload-time = 2026-10-07T12:23:25.512463+00:00
-url = "https://files.pythonhosted.org/packages/68/14/00853f0b396d8971107ae1921bb5b322fdee1650d2f16bf06c20adb532e5/tomli-2.5.0-cp315-cp315t-macosx_10_15_x86_64.whl"
-size = 171380
-
-[packages.wheels.hashes]
-sha256 = "2419c2a189551987b59d80e63ec355671283336f41c6b9b89462df679c7d0c57"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315t-macosx_11_0_arm64.whl"
-upload-time = 2026-10-07T12:23:26.855092+00:00
-url = "https://files.pythonhosted.org/packages/89/ad/fa6949321dadee46b27363974fb197b94c911c3b0f7a5fd26d7dc18fc2a0/tomli-2.5.0-cp315-cp315t-macosx_11_0_arm64.whl"
-size = 170553
-
-[packages.wheels.hashes]
-sha256 = "0dc598040da8d42cf20f0be588ed7004f46db12a0ac6c32e03a59dccedaaadcd"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-upload-time = 2026-10-07T12:23:28.132459+00:00
-url = "https://files.pythonhosted.org/packages/53/aa/3056c919eb3e084df3752b2cf5f865dcc04af0b27dba2f66d7b28af4633a/tomli-2.5.0-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-size = 294428
-
-[packages.wheels.hashes]
-sha256 = "49096930c8d886c9bbdab62d2d0d17ce823ddeea522309a190b36245d5b49e01"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-upload-time = 2026-10-07T12:23:29.381175+00:00
-url = "https://files.pythonhosted.org/packages/96/b2/faeeb5d8769ea3832021d73e892c8391eae7b4b4f8b55a789127bd8b18a9/tomli-2.5.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
-size = 304909
-
-[packages.wheels.hashes]
-sha256 = "b8ade5023067f99fe72b88accd30d0ea05a158e9e32a11f124e731ea9695313f"
-
-[[packages.wheels]]
-name = "tomli-2.5.0-cp315-cp315t-win_amd64.whl"
-upload-time = 2026-10-07T12:23:34.648139+00:00
-url = "https://files.pythonhosted.org/packages/1c/b8/63a75cfb27a17c38550e44025d3a6e7be64516fd8608a3b75703bf37d81b/tomli-2.5.0-cp315-cp315t-win_amd64.whl"
-size = 117281
-
-[packages.wheels.hashes]
-sha256 = "f3fcbc57b1791fa6cbe5d8434179d51de12be1a4811469529f47f6e7487a2571"
-
-[[packages.wheels]]
 name = "tomli-2.5.0-py3-none-any.whl"
 upload-time = 2026-10-07T12:23:36.875825+00:00
 url = "https://files.pythonhosted.org/packages/60/3f/3e3f8fd0919249b0200c80fbc4f9a1e70be19f9883da71dfb7f8b9ab8aca/tomli-2.5.0-py3-none-any.whl"
@@ -4557,31 +3831,6 @@ size = 6675
 
 [packages.wheels.hashes]
 sha256 = "188306098d013b691fcadc011abd66727d3c414c571bb01b1a174ba8c983cf90"
-
-[[packages]]
-name = "truststore"
-version = "0.10.5"
-marker = "\"dev\" in dependency_groups or \"locks\" in dependency_groups"
-requires-python = ">=3.10"
-index = "https://pypi.org/simple/"
-
-[packages.sdist]
-name = "truststore-0.10.5.tar.gz"
-upload-time = 2026-10-12T22:27:31.808128+00:00
-url = "https://files.pythonhosted.org/packages/ee/9f/c5201d42a484c061e528825fc8e2d565f5abd50a4ced6fb7d29c4ec99b2b/truststore-0.10.5.tar.gz"
-size = 28091
-
-[packages.sdist.hashes]
-sha256 = "30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd"
-
-[[packages.wheels]]
-name = "truststore-0.10.5-py3-none-any.whl"
-upload-time = 2026-10-12T22:27:30.377491+00:00
-url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl"
-size = 19017
-
-[packages.wheels.hashes]
-sha256 = "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c"
 
 [[packages]]
 name = "twine"
@@ -4622,7 +3871,7 @@ sha256 = "b854164df26db268af05f49aa5c0344b10e27a494343ff05b1e0bad3b135f5a7"
 [[packages]]
 name = "typing-extensions"
 version = "4.16.0"
-marker = "(\"licenses\" in dependency_groups and (python_version == \"3.10\" or python_version == \"3.11\" or python_version == \"3.12\" or python_version == \"3.13\" or python_version == \"3.14\")) or (python_version == \"3.10\" and (\"benchmark\" in dependency_groups or (\"lint\" in dependency_groups and sys_platform == \"linux\") or \"test\" in dependency_groups)) or \"dev\" in dependency_groups or \"docs\" in dependency_groups or \"locks\" in dependency_groups"
+marker = "(python_version == \"3.10\" and (\"benchmark\" in dependency_groups or (\"lint\" in dependency_groups and sys_platform == \"linux\") or \"test\" in dependency_groups)) or \"dev\" in dependency_groups or \"docs\" in dependency_groups"
 requires-python = ">=3.9"
 index = "https://pypi.org/simple/"
 
@@ -4638,7 +3887,7 @@ sha256 = "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
 [[packages]]
 name = "urllib3"
 version = "2.8.0"
-marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups or \"locks\" in dependency_groups"
+marker = "\"dev\" in dependency_groups or \"docs\" in dependency_groups or \"lint\" in dependency_groups"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
@@ -4687,7 +3936,7 @@ sha256 = "2744de3b2ba59027ed7eb87c773d4907f56287f4db23b459e8172dcdb41c208d"
 [[packages]]
 name = "zipp"
 version = "4.1.2"
-marker = "(\"lint\" in dependency_groups and (python_version == \"3.10\" or python_version == \"3.11\")) or \"benchmark\" in dependency_groups or \"dev\" in dependency_groups or (\"locks\" in dependency_groups and python_full_version < \"3.10.2\")"
+marker = "(\"lint\" in dependency_groups and (python_version == \"3.10\" or python_version == \"3.11\")) or \"benchmark\" in dependency_groups or \"dev\" in dependency_groups"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
@@ -4723,9 +3972,6 @@ command-line = [
     "docs",
     "benchmark",
     "lint",
-    "locks",
-    "licenses",
-    "--upgrade",
 ]
 input-path = "pyproject.toml"
 mode = "universal"
@@ -4743,6 +3989,6 @@ package-metadata-overrides = [
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "83bcf1715126088fff335014e85d01cce62bd11e9b8d56b98fefe9df25c577e4"
-selection-inputs-sha256 = "93b64452d52ebefc47106d2d84fd73b00dcf4ef8c906d2330ea8401f33b0d916"
-contents-sha256 = "6b0765df77dc3272a5fcd23ece03fe9180b6f3465b52b94b7bc7a7a860608015"
+all-inputs-sha256 = "a9a1d61f509d3ec15b4513578d233312420576cc226809221ca5f16bfdb307a5"
+selection-inputs-sha256 = "d38e65f81fbae22c04a259fbb9f29c3dbb095a08a1f3ce3e0ae54b54c660254a"
+contents-sha256 = "9881b92ba69b0a6599dbc053ce1a8c6a0608a349dacf8f0445341352a043581f"

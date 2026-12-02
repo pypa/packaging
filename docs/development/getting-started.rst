@@ -13,7 +13,7 @@ The test, documentation and lint sessions install their groups from
 these groups from ``pyproject.toml``. Use ``-N`` to recreate the session
 environment when switching between modes.
 
-For an environment with all development tools, use the ``dev`` group:
+To run development tools directly, install the ``dev`` group:
 
 .. code-block:: console
 

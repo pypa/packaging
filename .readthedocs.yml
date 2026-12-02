@@ -11,7 +11,6 @@ build:
     python: "3.14"
   jobs:
     install:
-      # Read the Docs skips uv setup for custom install jobs.
       - >-
         "$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m pip install "pip>=26.3"
       - >-

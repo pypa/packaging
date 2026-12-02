@@ -62,16 +62,10 @@ jobs:
           - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
             name: Setup uv
             with:
-              activate-environment: true
               cache-suffix: ${{ github.job }}-${{ matrix.python_version }}
-            env:
-              UV_PYTHON: "3.14"
-
-      - name: Install Nox
-        run: uv pip install nox
 
       - name: Run nox
-        run: nox -s tests
+        run: pipx run nox -s tests
         env:
           NOXFORCEPYTHON: ${{ matrix.python_version }}
 
@@ -121,14 +115,10 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         name: Setup uv
         with:
-          activate-environment: true
           cache-suffix: ${{ github.job }}
 
-      - name: Install Nox
-        run: uv pip install nox
-
       - name: Run nox
-        run: nox -s property_tests
+        run: pipx run nox -s property_tests
 
   downstream:
     name: Downstream ${{ matrix.project }}
@@ -166,16 +156,12 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         name: Setup uv
         with:
-          activate-environment: true
           cache-suffix: ${{ github.job }}-${{ matrix.project }}
-
-      - name: Install Nox
-        run: uv pip install nox
 
       - name: Run nox
         env:
           MATRIX_PROJECT: ${{ matrix.project }}
-        run: nox -s "downstream(project='$MATRIX_PROJECT')"
+        run: pipx run nox -s "downstream(project='$MATRIX_PROJECT')"
 
   pickle:
     name: Pickle test
@@ -193,14 +179,10 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         name: Setup uv
         with:
-          activate-environment: true
           cache-suffix: ${{ github.job }}
 
-      - name: Install Nox
-        run: uv pip install nox
-
       - name: Run nox
-        run: nox -s test_pickle
+        run: pipx run nox -s test_pickle
 
   pass:
     name: All pass
