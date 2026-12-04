@@ -809,7 +809,11 @@ class SourceDistributionFilename:
         """
         result = NormalizedSdistFilename.__new__(NormalizedSdistFilename)
         result._name, result._version = _parse_sdist_parts(self._filename, self._parts)
-        if strict:
+        if strict and not (
+            self._parts[2] == ".tar.gz"
+            and _normalized_wheel_name_regex.fullmatch(self._parts[0]) is not None
+            and _normalized_release_regex.fullmatch(self._parts[1]) is not None
+        ):
             self._check_normalized(result)
         return result
 
