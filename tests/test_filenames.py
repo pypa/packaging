@@ -315,7 +315,6 @@ def test_wheel_from_filename_variant(
         "foo_bar-10.20.0-1-py2.py3-none-any.whl",
         "foo-1!2.0rc1.post2.dev3+local.1-cp312-cp312-win_amd64.whl",
         "foo-1.0-py3-none-any-abc.whl",
-        # These fail the fast checks during parsing, but are normalized.
         "foo-1.0-0-py3-none-any.whl",
         "foo-1.0-1abc-py3-none-any.whl",
         "foo-1.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
@@ -950,3 +949,35 @@ def test_strict_message_gives_normalized_filename() -> None:
         "Non-normalized sdist filename: 'Foo-Bar-01.0.zip', "
         "should be 'foo_bar-1.0.tar.gz'"
     )
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_normalize_reuses_result(strict: bool) -> None:
+    wheel = WheelFilename.from_filename("foo-1.0-py3-none-any.whl")
+    sdist = SourceDistributionFilename.from_filename("foo-1.0.tar.gz")
+    assert wheel.normalize(strict=strict) is wheel.normalize()
+    assert sdist.normalize(strict=strict) is sdist.normalize()
+
+
+def test_normalize_reuses_result_after_strict_error() -> None:
+    wheel = WheelFilename.from_filename("Foo-01.0-py3-none-any.whl")
+    sdist = SourceDistributionFilename.from_filename("Foo-01.0.zip")
+    for raw in (wheel, sdist):
+        with pytest.raises(ExceptionGroup):
+            raw.normalize(strict=True)
+        result = raw._normalized
+        assert result is not None
+        assert raw.normalize() is result
+        with pytest.raises(ExceptionGroup):
+            raw.normalize(strict=True)
+        assert raw.normalize() is result
+
+
+def test_normalize_cache_reset_on_restore() -> None:
+    wheel = WheelFilename.from_filename("foo-1.0-py3-none-any.whl")
+    sdist = SourceDistributionFilename.from_filename("foo-1.0.tar.gz")
+    for raw in (wheel, sdist):
+        raw.normalize()
+        filename = raw.to_filename().replace("foo", "bar")
+        raw.__setstate__(filename)
+        assert raw.normalize(strict=True).to_filename() == filename
