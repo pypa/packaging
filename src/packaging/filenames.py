@@ -194,11 +194,10 @@ def _finalize(
     result: NormalizedWheelFilename | NormalizedSdistFilename,
     fixable: bool,
 ) -> None:
-    if collector.errors:
-        msg = f"Non-normalized {kind} filename: {filename!r}"
-        if fixable:
-            msg += f", should be {result.to_filename()!r}"
-        collector.finalize(msg)
+    msg = f"Non-normalized {kind} filename: {filename!r}"
+    if fixable:
+        msg += f", should be {result.to_filename()!r}"
+    collector.finalize(msg)
 
 
 class WheelFilename:
