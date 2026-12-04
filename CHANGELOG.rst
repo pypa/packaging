@@ -6,10 +6,11 @@ Changelog
 
 Fixes for requirements and markers:
 
-* Warn when ``python_version`` / ``python_full_version`` marker comparisons
-  fall back to string comparison because the version written in the marker is
-  not a valid PEP 440 version (for example ``"3.9."``), on either side of the
-  operator. (:issue:`633`)
+* Warn when a ``python_version``, ``python_full_version``, or
+  ``implementation_version`` marker is not compared as a PEP 440 version
+  because of the version written in the marker (for example ``"3.9."``).
+  On the right of the operator, the comparison falls back to the string
+  operators. On the left, it is always false. (:issue:`633`)
 
 26.4 - 2026-11-23
 ~~~~~~~~~~~~~~~~~

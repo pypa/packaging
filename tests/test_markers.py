@@ -697,6 +697,112 @@ class TestMarker:
         assert len(record) == 1
         assert str(record[0].message).startswith(f"marker {written} uses '3.9.'")
 
+    @pytest.mark.parametrize(
+        ("marker_string", "environment", "expected", "message"),
+        [
+            # A reversed literal with a local version is still a valid version.
+            ('"3.9+local" < python_version', {"python_version": "3.10"}, True, None),
+            ('"3.9+local" <= python_version', {"python_version": "3.10"}, True, None),
+            ('"3.11+local" >= python_version', {"python_version": "3.10"}, True, None),
+            ('"3.11+local" > python_version', {"python_version": "3.10"}, True, None),
+            (
+                '"3.10.1+local" > python_full_version',
+                {"python_full_version": "3.10.0"},
+                True,
+                None,
+            ),
+            # A reversed literal that is not a version never matches.
+            (
+                '"3.9." != python_version',
+                {"python_version": "3.10"},
+                False,
+                "marker '3.9.' != python_version uses '3.9.', which is not a valid "
+                "PEP 440 version, so the comparison is always False",
+            ),
+            (
+                '"3.10.*" == python_version',
+                {"python_version": "3.10"},
+                False,
+                "marker '3.10.*' == python_version uses '3.10.*', which is not a "
+                "valid PEP 440 version, so the comparison is always False",
+            ),
+            (
+                '"3.10.*" != python_version',
+                {"python_version": "3.11"},
+                False,
+                "marker '3.10.*' != python_version uses '3.10.*', which is not a "
+                "valid PEP 440 version, so the comparison is always False",
+            ),
+            (
+                '"3.9." ~= python_version',
+                {"python_version": "3.10"},
+                False,
+                "marker '3.9.' ~= python_version uses '3.9.', which is not a valid "
+                "PEP 440 version, so the comparison is always False",
+            ),
+            # A literal in the specifier falls back to the string operators.
+            (
+                'python_version != "3.9."',
+                {"python_version": "3.10"},
+                True,
+                "marker python_version != '3.9.' uses '3.9.', which is not a valid "
+                "PEP 440 version, falling back to string inequality",
+            ),
+            (
+                'python_version == "3.10."',
+                {"python_version": "3.10"},
+                False,
+                "marker python_version == '3.10.' uses '3.10.', which is not a "
+                "valid PEP 440 version, falling back to string equality",
+            ),
+            (
+                'python_version < "3.11."',
+                {"python_version": "3.10"},
+                False,
+                "marker python_version < '3.11.' uses '3.11.', which is not a "
+                "valid PEP 440 version, so the comparison is always False",
+            ),
+            (
+                'python_version >= "3.10+local"',
+                {"python_version": "3.10"},
+                False,
+                "marker python_version >= '3.10+local' uses '3.10+local', which "
+                "'>=' does not accept in a PEP 440 specifier, falling back to "
+                "string equality",
+            ),
+            (
+                'implementation_version >= "3.9."',
+                {"implementation_version": "3.10"},
+                False,
+                "marker implementation_version >= '3.9.' uses '3.9.', which is not "
+                "a valid PEP 440 version, falling back to string equality",
+            ),
+            # No fallback, or not one the literal is responsible for.
+            ('python_version >= "foo\u00b2"', {"python_version": "3.10"}, False, None),
+            ('"foo\u00b2" < python_version', {"python_version": "3.10"}, False, None),
+            ('python_version in "3.9. 3.10"', {"python_version": "3.10"}, True, None),
+            ('"3.9" === python_version', {"python_version": "3.10"}, False, None),
+            (
+                'platform_release >= "5.15.0-91-generic"',
+                {"platform_release": "5.15.0-91-generic"},
+                True,
+                None,
+            ),
+        ],
+    )
+    def test_version_literal_warning_matches_evaluation(
+        self,
+        marker_string: str,
+        environment: dict[str, str],
+        expected: bool,
+        message: str | None,
+    ) -> None:
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            result = Marker(marker_string).evaluate(environment)
+        assert result is expected
+        assert [str(w.message) for w in record] == ([message] if message else [])
+
     def test_invalid_environment_version_does_not_blame_marker(self) -> None:
         with warnings.catch_warnings():
             warnings.simplefilter("error")
