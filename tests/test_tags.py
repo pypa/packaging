@@ -186,6 +186,13 @@ class TestParseTag:
         with pytest.raises(ValueError, match="limit must be non-negative"):
             tags.parse_tag("py3-none-any", limit=-1)
 
+    def test_limit_zero_raises_for_single_tag(self) -> None:
+        with pytest.raises(tags.TooManyTagsError, match="would generate 1 tags"):
+            tags.parse_tag("py3-none-any", limit=0)
+
+    def test_limit_one_allows_single_tag(self, example_tag: tags.Tag) -> None:
+        assert tags.parse_tag("py3-none-any", limit=1) == {example_tag}
+
     def test_limit_can_be_combined_with_validate_order(self) -> None:
         with pytest.raises(ValueError, match="not in sorted order"):
             tags.parse_tag("py3.py2-none-any", validate_order=True, limit=2)
