@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-__lazy_modules__ = {f"{__spec__.parent}.errors"}
+__lazy_modules__ = {f"{__spec__.parent}.errors", f"{__spec__.parent}.version"}
 
 from typing import TYPE_CHECKING, TypedDict
 
@@ -29,6 +29,7 @@ from .utils import (
     canonicalize_name,
     parse_sdist_filename,
 )
+from .version import Version
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -37,7 +38,6 @@ if TYPE_CHECKING:
 
     from .tags import Tag
     from .utils import NormalizedName, _WheelParts
-    from .version import Version
 
 __all__ = [
     "BuildTag",
@@ -855,22 +855,18 @@ class NormalizedSdistFilename:
 
         :param str name: The project name. It is stored in normalized form.
         :param version: The version.
-        :raises InvalidSdistFilename: If the name is not valid, or the parts
-            do not make a filename that parses to the same parts.
+        :raises InvalidSdistFilename: If the name is not valid or the version
+            is not a :class:`~packaging.version.Version`.
         """
         try:
             self._name = canonicalize_name(name, validate=True)
         except InvalidName:
             msg = f"Invalid sdist filename (invalid project name {name!r})"
             raise InvalidSdistFilename(msg) from None
-        self._version = version
-        filename = self.to_filename()
-        if parse_sdist_filename(filename) != (self._name, version):
-            msg = (
-                "Invalid sdist filename (the filename does not parse to the "
-                f"given parts): {filename!r}"
-            )
+        if not isinstance(version, Version):
+            msg = f"Invalid sdist filename (expected a Version, got {version!r})"
             raise InvalidSdistFilename(msg)
+        self._version = version
 
     def __replace__(self, **changes: Unpack[_SdistChanges]) -> Self:
         """
