@@ -6,20 +6,17 @@ from __future__ import annotations
 
 __lazy_modules__ = {f"{__spec__.parent}.errors", f"{__spec__.parent}.version"}
 
+import re
 from typing import TYPE_CHECKING, TypedDict
 
 from .errors import _ErrorCollector
 from .utils import (
-    _ISSUE_BUILD,
-    _ISSUE_NAME,
-    _ISSUE_TAGS,
     BuildTag,
     InvalidFilename,
     InvalidName,
     InvalidSdistFilename,
     InvalidWheelFilename,
     UnsortedWheelTags,
-    _normalized_release_regex,
     _normalized_wheel_name_regex,
     _parse_sdist_parts,
     _parse_wheel_parts,
@@ -138,11 +135,14 @@ class _WheelChanges(TypedDict, total=False):
     variant: str | None
 
 
-def _is_normalized_version(version_part: str, version: Version) -> bool:
-    # str(version) is slow, so check the common case first.
-    return _normalized_release_regex.fullmatch(
-        version_part
-    ) is not None or version_part == str(version)
+_normalized_release_regex = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*")
+
+
+def _normalized_version(version_part: str, version: Version) -> str:
+    # A release-only version with no leading zeros is already normalized.
+    if _normalized_release_regex.fullmatch(version_part) is not None:
+        return version_part
+    return str(version)
 
 
 def _state(cls: type, state: object) -> str:
@@ -179,10 +179,10 @@ def _check_version(
     kind: str,
     filename: str,
     version_part: str,
-    version: Version,
+    expected: str,
 ) -> None:
-    if not _is_normalized_version(version_part, version):
-        inner = f"non-normalized version {version_part!r}, should be {str(version)!r}"
+    if version_part != expected:
+        inner = f"non-normalized version {version_part!r}, should be {expected!r}"
         msg = f"Invalid {kind} filename ({inner}): {filename!r}"
         collector.error(NonNormalizedVersion(msg))
 
@@ -216,7 +216,7 @@ class WheelFilename:
     .. versionadded:: 26.4
     """
 
-    __slots__ = ("_filename", "_parts")
+    __slots__ = ("_filename", "_normalized", "_parts")
     __match_args__ = ("name", "version", "tags")
 
     def __init__(
@@ -248,6 +248,7 @@ class WheelFilename:
             raise InvalidWheelFilename(msg)
         self._filename = filename
         self._parts: _WheelParts = parts
+        self._normalized: NormalizedWheelFilename | None = None
 
     @classmethod
     def from_filename(cls, filename: str, /) -> Self:
@@ -277,6 +278,7 @@ class WheelFilename:
         self = cls.__new__(cls)
         self._filename = filename
         self._parts = _split_wheel_filename(filename)
+        self._normalized = None
         return self
 
     def __replace__(self, **changes: Unpack[_RawWheelChanges]) -> Self:
@@ -347,6 +349,7 @@ class WheelFilename:
     def __setstate__(self, state: object) -> None:
         self._filename = _state(type(self), state)
         self._parts = _split_wheel_filename(self._filename)
+        self._normalized = None
 
     def __str__(self) -> str:
         return self._filename
@@ -393,55 +396,59 @@ class WheelFilename:
         >>> sorted(map(str, wf.tags))
         ['py3-none-any']
         """
-        result = NormalizedWheelFilename.__new__(NormalizedWheelFilename)
-        (
-            result._name,
-            result._version,
-            result._build_tag,
-            result._tags,
-            result._variant,
-            issues,
-        ) = _parse_wheel_parts(self._filename, self._parts)
-        # The release-only check is fast, and str(version) is slow.
-        if strict and (
-            issues or _normalized_release_regex.fullmatch(self._parts[1]) is None
-        ):
-            self._check_normalized(result, issues)
+        result = self._normalized
+        if result is None:
+            result = NormalizedWheelFilename.__new__(NormalizedWheelFilename)
+            (
+                result._name,
+                result._version,
+                result._build_tag,
+                result._tags,
+                result._variant,
+            ) = _parse_wheel_parts(self._filename, self._parts)
+            self._normalized = result
+        if strict:
+            self._check_normalized(result)
         return result
 
-    def _check_normalized(self, result: NormalizedWheelFilename, issues: int) -> None:
+    def _check_normalized(self, result: NormalizedWheelFilename) -> None:
         filename = self._filename
         name, version_part, build, tag_str, _ = self._parts
-        # This is a hot path, so it avoids the on_exit context manager.
+        name_matches = _normalized_wheel_name_regex.fullmatch(name) is not None
+        version = _normalized_version(version_part, result._version)
+        build_str = None if build is None else result.build_str
+        tags = (
+            str(next(iter(result._tags)))
+            if len(result._tags) == 1
+            else result.compressed_tags
+        )
+        if name_matches and (version_part, build, tag_str) == (
+            version,
+            build_str,
+            tags,
+        ):
+            return
+
         collector = _ErrorCollector()
-        fixable = not issues & _ISSUE_NAME or _check_name(
+        fixable = name_matches or _check_name(
             collector, "wheel", filename, name, result
         )
-        _check_version(collector, "wheel", filename, version_part, result.version)
-        if issues & _ISSUE_BUILD and build != result.build_str:
-            inner = (
-                f"non-normalized build tag {build!r}, should be {result.build_str!r}"
-            )
+        _check_version(collector, "wheel", filename, version_part, version)
+        if build != build_str:
+            inner = f"non-normalized build tag {build!r}, should be {build_str!r}"
             msg = f"Invalid wheel filename ({inner}): {filename!r}"
             collector.error(NonNormalizedBuildTag(msg))
-        if issues & _ISSUE_TAGS:
-            # The tags were parsed already. The string is the compressed form
-            # if each component is lowercase, sorted, and has no duplicates.
+        if tag_str != tags:
             components = [part.split(".") for part in tag_str.split("-")]
             if any(part != sorted(part) for part in components):
                 msg = (
                     "Invalid wheel filename (compressed tag set components must "
                     "be in sorted order per PEP 425, should be "
-                    f"{result.compressed_tags!r}): {filename!r}"
+                    f"{tags!r}): {filename!r}"
                 )
                 collector.error(UnsortedWheelTags(msg))
-            elif tag_str != tag_str.lower() or any(
-                len(part) != len(set(part)) for part in components
-            ):
-                inner = (
-                    f"non-normalized tags {tag_str!r}, "
-                    f"should be {result.compressed_tags!r}"
-                )
+            else:
+                inner = f"non-normalized tags {tag_str!r}, should be {tags!r}"
                 msg = f"Invalid wheel filename ({inner}): {filename!r}"
                 collector.error(NonNormalizedTags(msg))
         _finalize(collector, "wheel", filename, result, fixable)
@@ -495,7 +502,7 @@ class NormalizedWheelFilename:
         self._variant = variant
         filename = self.to_filename()
         parsed = _parse_wheel_parts(filename, _split_wheel_filename(filename))
-        if parsed[:5] != (self._name, version, build_tag, self._tags, variant):
+        if parsed != (self._name, version, build_tag, self._tags, variant):
             msg = (
                 "Invalid wheel filename (the filename does not parse to the "
                 f"given parts): {filename!r}"
@@ -612,7 +619,6 @@ class NormalizedWheelFilename:
             self._build_tag,
             self._tags,
             self._variant,
-            _,
         ) = _parse_wheel_parts(filename, _split_wheel_filename(filename))
 
     def __str__(self) -> str:
@@ -660,7 +666,7 @@ class SourceDistributionFilename:
     .. versionadded:: 26.4
     """
 
-    __slots__ = ("_filename", "_parts")
+    __slots__ = ("_filename", "_normalized", "_parts")
     __match_args__ = ("name", "version")
 
     def __init__(self, name: str, version: str, *, extension: str = ".tar.gz") -> None:
@@ -682,6 +688,7 @@ class SourceDistributionFilename:
             raise InvalidSdistFilename(msg)
         self._filename = filename
         self._parts = parts
+        self._normalized: NormalizedSdistFilename | None = None
 
     @classmethod
     def from_filename(cls, filename: str, /) -> Self:
@@ -709,6 +716,7 @@ class SourceDistributionFilename:
         self = cls.__new__(cls)
         self._filename = filename
         self._parts = _split_sdist_filename(filename)
+        self._normalized = None
         return self
 
     def __replace__(self, **changes: Unpack[_RawSdistChanges]) -> Self:
@@ -764,6 +772,7 @@ class SourceDistributionFilename:
     def __setstate__(self, state: object) -> None:
         self._filename = _state(type(self), state)
         self._parts = _split_sdist_filename(self._filename)
+        self._normalized = None
 
     def __str__(self) -> str:
         return self._filename
@@ -807,28 +816,33 @@ class SourceDistributionFilename:
         >>> fn.version
         <Version('1.0')>
         """
-        result = NormalizedSdistFilename.__new__(NormalizedSdistFilename)
-        result._name, result._version = _parse_sdist_parts(self._filename, self._parts)
-        if strict and not (
-            self._parts[2] == ".tar.gz"
-            and _normalized_wheel_name_regex.fullmatch(self._parts[0]) is not None
-            and _normalized_release_regex.fullmatch(self._parts[1]) is not None
-        ):
+        result = self._normalized
+        if result is None:
+            result = NormalizedSdistFilename.__new__(NormalizedSdistFilename)
+            result._name, result._version = _parse_sdist_parts(
+                self._filename, self._parts
+            )
+            self._normalized = result
+        if strict:
             self._check_normalized(result)
         return result
 
     def _check_normalized(self, result: NormalizedSdistFilename) -> None:
         filename = self._filename
-        name_part, version_part, ext = self._parts
-        # This is a hot path, so it avoids the on_exit context manager.
+        name, version_part, ext = self._parts
+        name_matches = _normalized_wheel_name_regex.fullmatch(name) is not None
+        version = _normalized_version(version_part, result._version)
+        if ext == ".tar.gz" and name_matches and version_part == version:
+            return
+
         collector = _ErrorCollector()
         if ext != ".tar.gz":
             msg = f"Invalid sdist filename (extension must be '.tar.gz'): {filename!r}"
             collector.error(ZipSdistFilename(msg))
-        fixable = _normalized_wheel_name_regex.fullmatch(
-            name_part
-        ) is not None or _check_name(collector, "sdist", filename, name_part, result)
-        _check_version(collector, "sdist", filename, version_part, result.version)
+        fixable = name_matches or _check_name(
+            collector, "sdist", filename, name, result
+        )
+        _check_version(collector, "sdist", filename, version_part, version)
         _finalize(collector, "sdist", filename, result, fixable)
 
 

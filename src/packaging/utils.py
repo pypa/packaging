@@ -212,16 +212,6 @@ _variant_label_regex = re.compile(r"[0-9a-z._]{1,16}", re.ASCII)
 _wheel_name_regex = re.compile(r"[\w.]+")
 # A name in the normalized filename form, where "-" is written as "_".
 _normalized_wheel_name_regex = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*", re.ASCII)
-# A release-only version with no leading zeros, which is always normalized.
-_normalized_release_regex = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*")
-
-# Bits for parts of a parsed wheel filename that might not be normalized.
-# Parsing sets a bit when a fast check fails, and validation does the full
-# check. The version is not checked here, since that would slow down parsing
-# for callers that do not validate.
-_ISSUE_NAME = 1
-_ISSUE_BUILD = 2
-_ISSUE_TAGS = 4
 
 
 class UnsortedWheelTags(InvalidWheelFilename):
@@ -295,11 +285,10 @@ def _split_wheel_filename(filename: str, *, variants: bool = True) -> _WheelPart
 
 def _parse_wheel_parts(
     filename: str, parts: _WheelParts, *, validate_order: bool = False
-) -> tuple[NormalizedName, Version, BuildTag, frozenset[Tag], str | None, int]:
+) -> tuple[NormalizedName, Version, BuildTag, frozenset[Tag], str | None]:
     """Parse the raw parts of a wheel filename, accepting legacy names and versions.
 
-    The filename is only used in error messages. The last item has ``_ISSUE_*``
-    bits for parts that might not be normalized.
+    The filename is only used in error messages.
     """
     name, version_part, build, tag_str, variant = parts
     try:
@@ -316,7 +305,6 @@ def _parse_wheel_parts(
         raise InvalidWheelFilename(msg) from None
 
     # The normalized form is common, and is faster to check than the rules.
-    issues = 0
     if _normalized_wheel_name_regex.fullmatch(name) is not None:
         normalized_name = cast("NormalizedName", name.replace("_", "-"))
     # See PEP 427 for the rules on escaping the project name.
@@ -326,7 +314,6 @@ def _parse_wheel_parts(
         raise InvalidWheelFilename(msg)
     else:
         normalized_name = canonicalize_name(name)
-        issues = _ISSUE_NAME
 
     try:
         version = Version(version_part)
@@ -347,14 +334,7 @@ def _parse_wheel_parts(
             inner = f"invalid build tag {build!r}"
             msg = f"Invalid wheel filename ({inner}): {filename!r}"
             raise InvalidWheelFilename(msg)
-        if not build.isdigit() or build[0] == "0":
-            issues |= _ISSUE_BUILD
-
-    # A single lowercase tag is always normalized.
-    if "." in tag_str or not tag_str.islower():
-        issues |= _ISSUE_TAGS
-
-    return normalized_name, version, build_tag, tags, variant, issues
+    return normalized_name, version, build_tag, tags, variant
 
 
 def parse_wheel_filename(
@@ -414,7 +394,7 @@ def parse_wheel_filename(
        empty.
     """
     parts = _split_wheel_filename(filename, variants=False)
-    name, version, build_tag, tags, _, _ = _parse_wheel_parts(
+    name, version, build_tag, tags, _ = _parse_wheel_parts(
         filename, parts, validate_order=validate_order
     )
     return (name, version, build_tag, tags)

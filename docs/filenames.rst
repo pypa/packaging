@@ -148,6 +148,8 @@ specific error types. This example accepts legacy name and version spellings.
    except* (NonNormalizedName, NonNormalizedVersion):
        wheel = raw.normalize()
 
+The second call reuses the parsed parts from the first call.
+
 On Python 3.10, catch the backported group and inspect ``.exceptions``
 (see :doc:`errors`).
 
