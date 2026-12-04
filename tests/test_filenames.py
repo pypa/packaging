@@ -706,7 +706,7 @@ def test_sdist_init_invalid(kwargs: dict[str, str], error_message: str) -> None:
     [
         ({"name": ""}, "(invalid project name '')"),
         ({"name": "foo bar"}, "(invalid project name 'foo bar')"),
-        ({"version": "1.0"}, "does not parse to the given parts"),
+        ({"version": "1.0"}, "expected a Version"),
     ],
 )
 def test_normalized_sdist_init_invalid(
