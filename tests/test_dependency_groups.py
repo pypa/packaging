@@ -364,6 +364,24 @@ def test_cyclic_include_pickle_roundtrip() -> None:
     assert str(copy) == str(exc)
 
 
+def test_long_cycle_reports_only_the_includes_in_the_cycle() -> None:
+    groups: GroupsTable = {
+        "root": [{"include-group": "a"}],
+        "a": [{"include-group": "b"}],
+        "b": [{"include-group": "c"}],
+        "c": [{"include-group": "a"}],
+    }
+    with pytest.raises(ExceptionGroup) as excinfo:
+        resolve_dependency_groups(groups, "root")
+
+    (error,) = excinfo.value.exceptions
+    assert isinstance(error, CyclicDependencyGroup)
+    assert str(error) == (
+        "Cyclic dependency group include while resolving root: a -> b, b -> c, c -> a"
+    )
+    assert str(pickle.loads(pickle.dumps(error))) == str(error)
+
+
 def test_cyclic_include_ring_under_root() -> None:
     groups: GroupsTable = {
         "root": [
