@@ -709,6 +709,70 @@ class TestManylinuxPlatform:
         linux_platform = list(tags._linux_platforms(is_32bit=is_32bit))[: len(expected)]
         assert linux_platform == expected
 
+    def test_linux_platforms_x32_is_not_reported_as_i686(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(sysconfig, "get_platform", lambda: "linux-x86_64")
+        real_get_config_var = sysconfig.get_config_var
+
+        def get_config_var(name: str) -> str | int | None:
+            if name == "MULTIARCH":
+                return "x86_64-linux-gnux32"
+            return real_get_config_var(name)
+
+        monkeypatch.setattr(sysconfig, "get_config_var", get_config_var)
+        monkeypatch.setattr(tags._manylinux, "_is_compatible", lambda *args: True)  # type: ignore[attr-defined]
+        monkeypatch.setattr(os, "confstr", lambda _: "glibc 2.28", raising=False)
+        monkeypatch.setattr(
+            tags._musllinux, "_get_musl_version", lambda _: _MuslVersion(1, 2)
+        )  # type: ignore[attr-defined]
+
+        platforms = list(tags._linux_platforms(is_32bit=True))
+
+        assert platforms[0] == "linux_x32"
+        assert "linux_i686" in platforms
+        assert platforms.index("linux_x32") < platforms.index("linux_i686")
+        assert "musllinux_1_2_x32" in platforms
+        assert not any(
+            tag.endswith("_i686") and tag != "linux_i686" for tag in platforms
+        )
+        assert not any(tag.startswith("manylinux") for tag in platforms)
+
+    def test_linux_platforms_x32_elf_when_multiarch_is_absent(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        x32_elf = str(
+            pathlib.Path(__file__).parent.joinpath(
+                "manylinux", "hello-world-x86_64-x32"
+            )
+        )
+        monkeypatch.setattr(tags.sys, "executable", x32_elf)
+        monkeypatch.setattr(sysconfig, "get_platform", lambda: "linux-x86_64")
+        monkeypatch.setattr(sysconfig, "get_config_var", lambda _name: None)
+        monkeypatch.setattr(tags._manylinux, "_is_compatible", lambda *args: True)  # type: ignore[attr-defined]
+
+        platforms = list(tags._linux_platforms(is_32bit=True))
+
+        assert platforms[0] == "linux_x32"
+        assert "linux_i686" in platforms
+        assert not any(tag.startswith("manylinux") for tag in platforms)
+        assert not any(tag.startswith("musllinux") for tag in platforms)
+
+    def test_linux_platforms_i386_elf_stays_i686(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        i386_elf = str(
+            pathlib.Path(__file__).parent.joinpath(
+                "manylinux", "hello-world-x86_64-i386"
+            )
+        )
+        monkeypatch.setattr(tags.sys, "executable", i386_elf)
+        monkeypatch.setattr(sysconfig, "get_platform", lambda: "linux-x86_64")
+        monkeypatch.setattr(sysconfig, "get_config_var", lambda _name: None)
+        monkeypatch.setattr(tags._manylinux, "_is_compatible", lambda *args: False)  # type: ignore[attr-defined]
+
+        assert list(tags._linux_platforms(is_32bit=True))[:1] == ["linux_i686"]
+
     def test_linux_platforms_manylinux_unsupported(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -938,11 +1002,18 @@ class TestManylinuxPlatform:
         assert platforms == expected
 
     @pytest.mark.parametrize(
-        ("machine", "abi", "alt_machine"),
-        [("x86_64", "x32", "i686"), ("armv7l", "armel", "armv7l")],
+        ("machine", "abi", "expected"),
+        [
+            ("x86_64", "x32", ["linux_x32", "linux_i686"]),
+            ("armv7l", "armel", ["linux_armv7l"]),
+        ],
     )
     def test_linux_platforms_not_manylinux_abi(
-        self, monkeypatch: pytest.MonkeyPatch, machine: str, abi: str, alt_machine: str
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        machine: str,
+        abi: str,
+        expected: list[str],
     ) -> None:
         monkeypatch.setattr(tags._manylinux, "_is_compatible", lambda *args: False)  # type: ignore[attr-defined]
         monkeypatch.setattr(sysconfig, "get_platform", lambda: f"linux_{machine}")
@@ -956,7 +1027,6 @@ class TestManylinuxPlatform:
             ),
         )
         platforms = list(tags._linux_platforms(is_32bit=True))
-        expected = [f"linux_{alt_machine}"]
         assert platforms == expected
 
     def test_linux_not_linux(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1862,11 +1932,18 @@ class TestSysTags:
 
     @pytest.mark.usefixtures("manylinux_module")
     @pytest.mark.parametrize(
-        ("machine", "abi", "alt_machine"),
-        [("x86_64", "x32", "i686"), ("armv7l", "armel", "armv7l")],
+        ("machine", "abi", "expected"),
+        [
+            ("x86_64", "x32", ["linux_x32", "linux_i686"]),
+            ("armv7l", "armel", ["linux_armv7l"]),
+        ],
     )
     def test_linux_platforms_not_manylinux_abi(
-        self, monkeypatch: pytest.MonkeyPatch, machine: str, abi: str, alt_machine: str
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        machine: str,
+        abi: str,
+        expected: list[str],
     ) -> None:
         monkeypatch.setattr(sysconfig, "get_platform", lambda: f"linux_{machine}")
         monkeypatch.setattr(
@@ -1879,7 +1956,6 @@ class TestSysTags:
             ),
         )
         platforms = list(tags._linux_platforms(is_32bit=True))
-        expected = [f"linux_{alt_machine}"]
         assert platforms == expected
 
     @pytest.mark.parametrize(
