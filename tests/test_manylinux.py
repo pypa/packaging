@@ -210,3 +210,20 @@ def test_parse_elf_bad_executable(content: str | None) -> None:
     # None is not supported in the type annotation, but it was tested before.
     with _parse_elf(path_str) as ef:  # type: ignore[arg-type]
         assert ef is None
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("hello-world-x86_64-x32", True),
+        ("hello-world-x86_64-i386", False),
+        ("hello-world-x86_64-amd64", False),
+    ],
+)
+def test_is_linux_x32(name: str, expected: bool) -> None:
+    path = pathlib.Path(__file__).parent / "manylinux" / name
+    assert _manylinux._is_linux_x32(os.fsdecode(path)) is expected
+
+
+def test_is_linux_x32_missing_executable() -> None:
+    assert _manylinux._is_linux_x32("not-an-elf") is False
