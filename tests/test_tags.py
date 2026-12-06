@@ -972,6 +972,7 @@ class TestManylinuxPlatform:
     [
         ("Darwin", "mac_platforms"),
         ("iOS", "ios_platforms"),
+        ("iPadOS", "ios_platforms"),
         ("Android", "android_platforms"),
         ("Linux", "_linux_platforms"),
         ("Generic", "_generic_platforms"),
