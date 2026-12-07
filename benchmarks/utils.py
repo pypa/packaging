@@ -47,6 +47,5 @@ class TimeUtils:
     @add_attributes(pretty_name="parse_wheel_filename (complex)")
     def time_parse_wheel_filename_complex(self) -> None:
         parse_wheel_filename(
-            "example_project-1.2.3-"
-            "cp313.cp314-abi3.none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+            "cryptography-50.0.2-cp315-abi3.abi3t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
         )
