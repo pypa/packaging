@@ -932,7 +932,7 @@ def platform_tags() -> Iterator[str]:
     match platform.system():
         case "Darwin":
             return mac_platforms()
-        case "iOS":
+        case "iOS" | "iPadOS":
             return ios_platforms()
         case "Android":
             return android_platforms()
