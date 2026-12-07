@@ -489,8 +489,9 @@ def prepare_environment(
         evaluated, which influences what marker names are considered valid.
         Accepted values are ``"metadata"`` (for core metadata; default),
         ``"lock_file"``, and ``"requirement"`` (i.e. all other situations).
-    :returns: A new mutable dict. Set-valued overrides are shared with the
-        caller.
+    :returns: A new mutable dict. A nonempty set passed as ``extra`` is copied
+        to a frozenset of normalized names. Other set-valued overrides are
+        shared with the caller.
 
     >>> from packaging.markers import Marker, prepare_environment
     >>> environment = prepare_environment({"extra": "Fancy.Feature"})
