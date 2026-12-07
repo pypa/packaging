@@ -318,6 +318,29 @@ _RAW_EXAMPLE: RawMetadata = {
 
 
 class TestMetadata:
+    @pytest.mark.parametrize("validate", [False, True])
+    @pytest.mark.parametrize("from_email", [False, True])
+    def test_subclass_round_trip(self, validate: bool, from_email: bool) -> None:
+        class CustomMetadata(metadata.Metadata):
+            pass
+
+        raw: metadata.RawMetadata = {
+            "metadata_version": "2.6",
+            "name": "example",
+            "version": "1.0",
+            "summary": "An example package",
+            "requires_dist": ["dependency>=2"],
+            "description": "Package description\n",
+        }
+        expected = metadata.Metadata.from_raw(raw).as_rfc822().as_bytes()
+        if from_email:
+            parsed = CustomMetadata.from_email(expected, validate=validate)
+        else:
+            parsed = CustomMetadata.from_raw(raw, validate=validate)
+
+        assert isinstance(parsed, CustomMetadata)
+        assert parsed.as_rfc822().as_bytes() == expected
+
     def _invalid_with_cause(
         self,
         meta: metadata.Metadata,
@@ -1172,6 +1195,21 @@ class TestMetadataWriting:
         assert (
             written == "metadata-version: 2.6\nname: packaging\nversion: 2023.0.0\n\n"
         )
+
+    def test_write_metadata_rejects_marker_value_with_backslash(self) -> None:
+        meta = metadata.Metadata.from_email(
+            "Metadata-Version: 2.1\n"
+            "Name: demo\n"
+            "Version: 1.0\n"
+            'Requires-Dist: evil-dep; sys_platform == "linu\\\\x78"\n',
+            validate=False,
+        )
+
+        with pytest.raises(metadata.InvalidMetadata) as exc_info:
+            meta.as_rfc822()
+
+        assert exc_info.value.field == "requires-dist"
+        assert isinstance(exc_info.value.__cause__, requirements.InvalidRequirement)
 
     def test_write_metadata_with_description(self) -> None:
         # Intentionally out of order to make sure it is written in order
