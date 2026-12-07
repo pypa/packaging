@@ -891,6 +891,13 @@ def android_platforms(
         yield f"android_{ver}_{abi}"
 
 
+def _is_x32_userspace() -> bool:
+    multiarch = _get_config_var("MULTIARCH")
+    if isinstance(multiarch, str) and multiarch.endswith("x32"):
+        return True
+    return _manylinux._is_linux_x32(sys.executable)
+
+
 def _linux_platforms(is_32bit: bool = _32_BIT_INTERPRETER) -> Iterator[str]:
     linux = _normalize_string(sysconfig.get_platform())
     if not linux.startswith("linux_"):
@@ -899,6 +906,12 @@ def _linux_platforms(is_32bit: bool = _32_BIT_INTERPRETER) -> Iterator[str]:
         return
     if is_32bit:
         if linux == "linux_x86_64":
+            if _is_x32_userspace():
+                yield "linux_x32"
+                yield from _musllinux.platform_tags(["x32"])
+                # setuptools still rewrites this platform to linux_i686.
+                yield "linux_i686"
+                return
             linux = "linux_i686"
         elif linux == "linux_aarch64":
             linux = "linux_armv8l"
@@ -928,6 +941,9 @@ def platform_tags() -> Iterator[str]:
     Yields the :attr:`~Tag.platform` tags for the running interpreter.
 
     .. versionadded:: 21.1
+    .. versionchanged:: 26.5
+        32-bit x32 Linux userspace yields ``linux_x32`` ahead of a bare
+        ``linux_i686`` fallback (:issue:`217`).
     """
     match platform.system():
         case "Darwin":
