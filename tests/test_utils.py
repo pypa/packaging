@@ -143,6 +143,13 @@ def test_canonicalize_version_no_strip_trailing_zero(version: str) -> None:
             {Tag("py3", "none", "any")},
         ),
         (
+            "foo-1.0-1+foo-py3-none-any.whl",
+            "foo",
+            Version("1.0"),
+            (1, "+foo"),
+            {Tag("py3", "none", "any")},
+        ),
+        (
             "pyvirtualcam-0.13.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
             "pyvirtualcam",
             Version("0.13.0"),

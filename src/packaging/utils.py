@@ -203,9 +203,8 @@ def canonicalize_version(
     return str(version._trim_release() if strip_trailing_zero else version)
 
 
-# PEP 427: The build number must start with a digit. The suffix must not, so
-# the number is unambiguous.
-_build_tag_regex = re.compile(r"(\d+)([a-z_.][a-z0-9_.]*)?", re.ASCII | re.IGNORECASE)
+# PEP 427: A build tag starts with digits, followed by a string.
+_build_tag_regex = re.compile(r"(\d+)(.*)", re.ASCII)
 _variant_label_regex = re.compile(r"[0-9a-z._]{1,16}", re.ASCII)
 # PEP 427: Valid characters for an escaped project name in a wheel filename.
 # Requires at least one character so an empty project name is rejected.
@@ -228,7 +227,7 @@ def _parse_build_tag(build: str) -> BuildTag:
     build_match = _build_tag_regex.fullmatch(build)
     if build_match is None:
         return ()
-    return (int(build_match[1]), build_match[2] or "")
+    return (int(build_match[1]), build_match[2])
 
 
 # Name, version, build tag, tags, and variant label. A plain tuple is faster

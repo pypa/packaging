@@ -216,6 +216,27 @@ def test_strict_sdist_filename_valid(filename: str) -> None:
             {Tag("py3", "none", "any")},
         ),
         (
+            "foo-1.0-1+foo-py3-none-any.whl",
+            "foo",
+            Version("1.0"),
+            (1, "+foo"),
+            {Tag("py3", "none", "any")},
+        ),
+        (
+            "foo-1.0-1 abc-py3-none-any.whl",
+            "foo",
+            Version("1.0"),
+            (1, " abc"),
+            {Tag("py3", "none", "any")},
+        ),
+        (
+            "foo-1.0-1\u00e9-py3-none-any.whl",
+            "foo",
+            Version("1.0"),
+            (1, "\u00e9"),
+            {Tag("py3", "none", "any")},
+        ),
+        (
             "foo-1.0-py2.py3-none-any.whl",  # Sorted multiple interpreter tags
             "foo",
             Version("1.0"),
@@ -395,18 +416,8 @@ def test_strict_wheel_filename_valid(filename: str) -> None:
             InvalidProjectName,
         ),
         (
-            "foo-1.0-1 abc-py3-none-any.whl",  # Build tag suffix with a space
-            "Invalid wheel filename (invalid build tag '1 abc')",
-            InvalidWheelFilename,
-        ),
-        (
             "foo-1.0-1\nx-py3-none-any.whl",  # Build tag suffix with a newline
             "Invalid wheel filename (invalid build tag '1\\nx')",
-            InvalidWheelFilename,
-        ),
-        (
-            "foo-1.0-1\u00e9-py3-none-any.whl",  # Non-ASCII build tag suffix
-            "Invalid wheel filename (invalid build tag '1\u00e9')",
             InvalidWheelFilename,
         ),
         (
