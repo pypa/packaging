@@ -588,6 +588,44 @@ class TestIOSPlatforms:
             "ios_12_0_arm64_iphoneos",
         ]
 
+    def test_ios_26_skips_missing_versions(self) -> None:
+        # Apple jumped from iOS 18 to iOS 26; iOS 19-25 never existed.
+        platforms = list(tags.ios_platforms((26, 0), "arm64-iphoneos"))
+        assert platforms[:4] == [
+            "ios_26_0_arm64_iphoneos",
+            "ios_18_9_arm64_iphoneos",
+            "ios_18_8_arm64_iphoneos",
+            "ios_18_7_arm64_iphoneos",
+        ]
+        assert platforms[-1] == "ios_12_0_arm64_iphoneos"
+        # 26.0, plus 10 minors for each of 18..12
+        assert len(platforms) == 1 + 7 * 10
+        assert not any(
+            p.startswith(f"ios_{major}_") for p in platforms for major in range(19, 26)
+        )
+
+    def test_ios_27_includes_26(self) -> None:
+        platforms = list(tags.ios_platforms((27, 2), "arm64-iphonesimulator"))
+        assert platforms[:15] == [
+            "ios_27_2_arm64_iphonesimulator",
+            "ios_27_1_arm64_iphonesimulator",
+            "ios_27_0_arm64_iphonesimulator",
+            "ios_26_9_arm64_iphonesimulator",
+            "ios_26_8_arm64_iphonesimulator",
+            "ios_26_7_arm64_iphonesimulator",
+            "ios_26_6_arm64_iphonesimulator",
+            "ios_26_5_arm64_iphonesimulator",
+            "ios_26_4_arm64_iphonesimulator",
+            "ios_26_3_arm64_iphonesimulator",
+            "ios_26_2_arm64_iphonesimulator",
+            "ios_26_1_arm64_iphonesimulator",
+            "ios_26_0_arm64_iphonesimulator",
+            "ios_18_9_arm64_iphonesimulator",
+            "ios_18_8_arm64_iphonesimulator",
+        ]
+        assert platforms[-1] == "ios_12_0_arm64_iphonesimulator"
+        assert len(platforms) == 3 + 10 + 7 * 10
+
 
 class TestAndroidPlatforms:
     def test_non_android(self) -> None:

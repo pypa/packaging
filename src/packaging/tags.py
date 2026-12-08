@@ -788,11 +788,80 @@ def mac_platforms(
                 yield f"macosx_{major_version}_{minor_version}_{binary_format}"
 
 
+def _apple_mobile_platforms(
+    os_name: str,
+    version: AppleVersion | None,
+    multiarch: str | None,
+    min_major: int,
+    last_major_before_26: int,
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for an Apple mobile platform
+    (iOS, tvOS, watchOS or visionOS).
+
+    :param str os_name: The platform prefix of the tag (e.g., ``ios``).
+    :param tuple version: A two-item tuple representing the OS version.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. Defaults to the
+                          current system's multiarch value.
+    :param int min_major: The oldest OS major version that is known to have
+                          enough features to support CPython.
+    :param int last_major_before_26: The last OS major version released before
+                                     Apple renumbered all its platforms to 26.
+    """
+    if version is None:
+        # If an Apple mobile OS is the current platform, ios_ver *must* be
+        # defined. However, it won't exist for CPython versions before 3.13,
+        # which causes a mypy error.
+        _, release, _, _ = platform.ios_ver()  # type: ignore[attr-defined, unused-ignore]
+        version = cast("AppleVersion", tuple(map(int, release.split(".")[:2])))
+
+    if multiarch is None:
+        multiarch = sys.implementation._multiarch
+    multiarch = multiarch.replace("-", "_")
+
+    platform_template = "{os_name}_{major}_{minor}_{multiarch}"
+
+    # Consider any major.minor version from the version requested, down to
+    # min_major.0. Consider every possible minor release up to X.9. The highest
+    # the minor has ever gone is 8 (e.g., iOS 14.8 and 15.8) but having some
+    # extra candidates that won't ever match doesn't really hurt, and it saves
+    # us from having to keep an explicit list of known versions in the code.
+    # Return the results in descending order of version number.
+
+    # If the requested major version is less than the minimum, there won't be
+    # any matches.
+    if version[0] < min_major:
+        return
+
+    # Consider the actual X.Y version that was requested.
+    yield platform_template.format(
+        os_name=os_name, major=version[0], minor=version[1], multiarch=multiarch
+    )
+
+    # Consider every minor version from X.0 to the minor version prior to the
+    # version requested by the platform.
+    for minor in range(version[1] - 1, -1, -1):
+        yield platform_template.format(
+            os_name=os_name, major=version[0], minor=minor, multiarch=multiarch
+        )
+
+    for major in range(version[0] - 1, min_major - 1, -1):
+        # In 2025, Apple renumbered all its platforms to version 26, skipping
+        # every major version between the last release and 26. No platform
+        # tags can exist for those versions.
+        if last_major_before_26 < major < 26:
+            continue
+        for minor in range(9, -1, -1):
+            yield platform_template.format(
+                os_name=os_name, major=major, minor=minor, multiarch=multiarch
+            )
+
+
 def ios_platforms(
     version: AppleVersion | None = None, multiarch: str | None = None
 ) -> Iterator[str]:
     """
-
     Yields the :attr:`~Tag.platform` tags for iOS.
 
     :param tuple version: A two-item tuple representing the version of iOS.
@@ -807,49 +876,16 @@ def ios_platforms(
         without providing explicit version and multiarch arguments.
 
     .. versionadded:: 24.2
+
+    .. versionchanged:: 26.5
+        Tags for iOS 19 through 25 are no longer yielded; Apple renumbered iOS
+        from 18 to 26, so those versions never existed.
     """
-    if version is None:
-        # if iOS is the current platform, ios_ver *must* be defined. However,
-        # it won't exist for CPython versions before 3.13, which causes a mypy
-        # error.
-        _, release, _, _ = platform.ios_ver()  # type: ignore[attr-defined, unused-ignore]
-        version = cast("AppleVersion", tuple(map(int, release.split(".")[:2])))
-
-    if multiarch is None:
-        multiarch = sys.implementation._multiarch
-    multiarch = multiarch.replace("-", "_")
-
-    ios_platform_template = "ios_{major}_{minor}_{multiarch}"
-
-    # Consider any iOS major.minor version from the version requested, down to
-    # 12.0. 12.0 is the first iOS version that is known to have enough features
-    # to support CPython. Consider every possible minor release up to X.9. There
-    # highest the minor has ever gone is 8 (14.8 and 15.8) but having some extra
-    # candidates that won't ever match doesn't really hurt, and it saves us from
-    # having to keep an explicit list of known iOS versions in the code. Return
-    # the results descending order of version number.
-
-    # If the requested major version is less than 12, there won't be any matches.
-    if version[0] < 12:
-        return
-
-    # Consider the actual X.Y version that was requested.
-    yield ios_platform_template.format(
-        major=version[0], minor=version[1], multiarch=multiarch
+    # iOS 12.0 is the first iOS version that is known to have enough features
+    # to support CPython. iOS 18 was the last release before iOS 26.
+    return _apple_mobile_platforms(
+        "ios", version, multiarch, min_major=12, last_major_before_26=18
     )
-
-    # Consider every minor version from X.0 to the minor version prior to the
-    # version requested by the platform.
-    for minor in range(version[1] - 1, -1, -1):
-        yield ios_platform_template.format(
-            major=version[0], minor=minor, multiarch=multiarch
-        )
-
-    for major in range(version[0] - 1, 11, -1):
-        for minor in range(9, -1, -1):
-            yield ios_platform_template.format(
-                major=major, minor=minor, multiarch=multiarch
-            )
 
 
 def android_platforms(
