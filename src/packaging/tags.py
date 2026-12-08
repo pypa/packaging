@@ -59,6 +59,9 @@ __all__ = [
     "platform_tags",
     "pure_python_tags",
     "sys_tags",
+    "tvos_platforms",
+    "visionos_platforms",
+    "watchos_platforms",
 ]
 
 
@@ -888,6 +891,86 @@ def ios_platforms(
     )
 
 
+def tvos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for tvOS.
+
+    :param tuple version: A two-item tuple representing the version of tvOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_appletvos`` or ``x86_64_appletvsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-tvOS platforms
+        without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # tvOS 12.0 is the first tvOS version that is known to have enough features
+    # to support CPython. tvOS 18 was the last release before tvOS 26.
+    return _apple_mobile_platforms(
+        "tvos", version, multiarch, min_major=12, last_major_before_26=18
+    )
+
+
+def watchos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for watchOS.
+
+    :param tuple version: A two-item tuple representing the version of watchOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_32_watchos`` or ``arm64_watchsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-watchOS platforms
+        without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # watchOS 9.0 is the first watchOS version that is known to have enough
+    # features to support CPython. watchOS 11 was the last release before
+    # watchOS 26.
+    return _apple_mobile_platforms(
+        "watchos", version, multiarch, min_major=9, last_major_before_26=11
+    )
+
+
+def visionos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for visionOS.
+
+    :param tuple version: A two-item tuple representing the version of visionOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_xros`` or ``arm64_xrsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-visionOS
+        platforms without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # visionOS 2.0 is the first visionOS version that is known to have enough
+    # features to support CPython. visionOS 2 was the last release before
+    # visionOS 26.
+    return _apple_mobile_platforms(
+        "visionos", version, multiarch, min_major=2, last_major_before_26=2
+    )
+
+
 def android_platforms(
     api_level: int | None = None, abi: str | None = None
 ) -> Iterator[str]:
@@ -970,6 +1053,12 @@ def platform_tags() -> Iterator[str]:
             return mac_platforms()
         case "iOS" | "iPadOS":
             return ios_platforms()
+        case "tvOS":
+            return tvos_platforms()
+        case "watchOS":
+            return watchos_platforms()
+        case "visionOS":
+            return visionos_platforms()
         case "Android":
             return android_platforms()
         case "Linux":

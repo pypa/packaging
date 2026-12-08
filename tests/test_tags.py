@@ -67,28 +67,63 @@ def mock_interpreter_name(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], bo
     return mock
 
 
-@pytest.fixture
-def mock_ios(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Monkeypatch the platform to be iOS
-    monkeypatch.setattr(sys, "platform", "ios")
+def _mock_apple_mobile(
+    monkeypatch: pytest.MonkeyPatch,
+    sys_platform: str,
+    multiarch: str,
+    ios_ver: tuple[str, str, str, bool],
+) -> None:
+    # Monkeypatch the platform to be an Apple mobile platform
+    monkeypatch.setattr(sys, "platform", sys_platform)
 
     # Mock a fake architecture that will fit the expected pattern, but
     # won't actually be a legal multiarch.
     monkeypatch.setattr(
         sys.implementation,
         "_multiarch",
-        "gothic-iphoneos",
+        multiarch,
         raising=False,
     )
 
     # Mock the return value of platform.ios_ver.
     def mock_ios_ver(*args: object) -> tuple[str, str, str, bool]:
-        return ("iOS", "13.2", "iPhone15,2", False)
+        return ios_ver
 
     if sys.version_info < (3, 13):
         platform.ios_ver = mock_ios_ver  # type: ignore[attr-defined]
     else:
         monkeypatch.setattr(platform, "ios_ver", mock_ios_ver)
+
+
+@pytest.fixture
+def mock_ios(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_apple_mobile(
+        monkeypatch, "ios", "gothic-iphoneos", ("iOS", "13.2", "iPhone15,2", False)
+    )
+
+
+@pytest.fixture
+def mock_tvos(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_apple_mobile(
+        monkeypatch, "tvos", "gothic-appletvos", ("tvOS", "13.2", "AppleTV6,2", False)
+    )
+
+
+@pytest.fixture
+def mock_watchos(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_apple_mobile(
+        monkeypatch, "watchos", "gothic-watchos", ("watchOS", "10.1", "Watch7,1", False)
+    )
+
+
+@pytest.fixture
+def mock_visionos(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_apple_mobile(
+        monkeypatch,
+        "visionos",
+        "gothic-xros",
+        ("visionOS", "2.1", "RealityDevice14,1", False),
+    )
 
 
 @pytest.fixture
@@ -627,6 +662,181 @@ class TestIOSPlatforms:
         assert len(platforms) == 3 + 10 + 7 * 10
 
 
+class TestTvOSPlatforms:
+    @pytest.mark.usefixtures("mock_tvos")
+    def test_version_detection(self) -> None:
+        platforms = list(tags.tvos_platforms(multiarch="arm64-appletvos"))
+        assert platforms == [
+            "tvos_13_2_arm64_appletvos",
+            "tvos_13_1_arm64_appletvos",
+            "tvos_13_0_arm64_appletvos",
+            "tvos_12_9_arm64_appletvos",
+            "tvos_12_8_arm64_appletvos",
+            "tvos_12_7_arm64_appletvos",
+            "tvos_12_6_arm64_appletvos",
+            "tvos_12_5_arm64_appletvos",
+            "tvos_12_4_arm64_appletvos",
+            "tvos_12_3_arm64_appletvos",
+            "tvos_12_2_arm64_appletvos",
+            "tvos_12_1_arm64_appletvos",
+            "tvos_12_0_arm64_appletvos",
+        ]
+
+    @pytest.mark.usefixtures("mock_tvos")
+    def test_multiarch_detection(self) -> None:
+        platforms = list(tags.tvos_platforms(version=(12, 0)))
+        assert platforms == ["tvos_12_0_gothic_appletvos"]
+
+    def test_tvos_platforms(self) -> None:
+        # Pre-tvOS 12.0 releases won't match anything
+        assert list(tags.tvos_platforms((11, 4), "arm64-appletvos")) == []
+
+        # tvOS 12.0 returns exactly 1 match
+        assert list(tags.tvos_platforms((12, 0), "arm64-appletvos")) == [
+            "tvos_12_0_arm64_appletvos"
+        ]
+
+        # tvOS 13.0 returns a match for 13.0, plus every 12.X
+        assert list(tags.tvos_platforms((13, 0), "x86_64-appletvsimulator")) == [
+            "tvos_13_0_x86_64_appletvsimulator",
+            "tvos_12_9_x86_64_appletvsimulator",
+            "tvos_12_8_x86_64_appletvsimulator",
+            "tvos_12_7_x86_64_appletvsimulator",
+            "tvos_12_6_x86_64_appletvsimulator",
+            "tvos_12_5_x86_64_appletvsimulator",
+            "tvos_12_4_x86_64_appletvsimulator",
+            "tvos_12_3_x86_64_appletvsimulator",
+            "tvos_12_2_x86_64_appletvsimulator",
+            "tvos_12_1_x86_64_appletvsimulator",
+            "tvos_12_0_x86_64_appletvsimulator",
+        ]
+
+    def test_tvos_26_skips_missing_versions(self) -> None:
+        # Apple jumped from tvOS 18 to tvOS 26; tvOS 19-25 never existed.
+        platforms = list(tags.tvos_platforms((26, 1), "arm64-appletvsimulator"))
+        assert platforms[:4] == [
+            "tvos_26_1_arm64_appletvsimulator",
+            "tvos_26_0_arm64_appletvsimulator",
+            "tvos_18_9_arm64_appletvsimulator",
+            "tvos_18_8_arm64_appletvsimulator",
+        ]
+        assert platforms[-1] == "tvos_12_0_arm64_appletvsimulator"
+        assert len(platforms) == 2 + 7 * 10
+
+
+class TestWatchOSPlatforms:
+    @pytest.mark.usefixtures("mock_watchos")
+    def test_version_detection(self) -> None:
+        platforms = list(tags.watchos_platforms(multiarch="arm64_32-watchos"))
+        assert platforms == [
+            "watchos_10_1_arm64_32_watchos",
+            "watchos_10_0_arm64_32_watchos",
+            "watchos_9_9_arm64_32_watchos",
+            "watchos_9_8_arm64_32_watchos",
+            "watchos_9_7_arm64_32_watchos",
+            "watchos_9_6_arm64_32_watchos",
+            "watchos_9_5_arm64_32_watchos",
+            "watchos_9_4_arm64_32_watchos",
+            "watchos_9_3_arm64_32_watchos",
+            "watchos_9_2_arm64_32_watchos",
+            "watchos_9_1_arm64_32_watchos",
+            "watchos_9_0_arm64_32_watchos",
+        ]
+
+    @pytest.mark.usefixtures("mock_watchos")
+    def test_multiarch_detection(self) -> None:
+        platforms = list(tags.watchos_platforms(version=(9, 0)))
+        assert platforms == ["watchos_9_0_gothic_watchos"]
+
+    def test_watchos_platforms(self) -> None:
+        # Pre-watchOS 9.0 releases won't match anything
+        assert list(tags.watchos_platforms((8, 7), "arm64_32-watchos")) == []
+
+        # watchOS 9.0 returns exactly 1 match
+        assert list(tags.watchos_platforms((9, 0), "arm64_32-watchos")) == [
+            "watchos_9_0_arm64_32_watchos"
+        ]
+
+    def test_watchos_26_skips_missing_versions(self) -> None:
+        # Apple jumped from watchOS 11 to watchOS 26; 12-25 never existed.
+        platforms = list(tags.watchos_platforms((26, 0), "arm64-watchsimulator"))
+        assert platforms == [
+            "watchos_26_0_arm64_watchsimulator",
+            "watchos_11_9_arm64_watchsimulator",
+            "watchos_11_8_arm64_watchsimulator",
+            "watchos_11_7_arm64_watchsimulator",
+            "watchos_11_6_arm64_watchsimulator",
+            "watchos_11_5_arm64_watchsimulator",
+            "watchos_11_4_arm64_watchsimulator",
+            "watchos_11_3_arm64_watchsimulator",
+            "watchos_11_2_arm64_watchsimulator",
+            "watchos_11_1_arm64_watchsimulator",
+            "watchos_11_0_arm64_watchsimulator",
+            "watchos_10_9_arm64_watchsimulator",
+            "watchos_10_8_arm64_watchsimulator",
+            "watchos_10_7_arm64_watchsimulator",
+            "watchos_10_6_arm64_watchsimulator",
+            "watchos_10_5_arm64_watchsimulator",
+            "watchos_10_4_arm64_watchsimulator",
+            "watchos_10_3_arm64_watchsimulator",
+            "watchos_10_2_arm64_watchsimulator",
+            "watchos_10_1_arm64_watchsimulator",
+            "watchos_10_0_arm64_watchsimulator",
+            "watchos_9_9_arm64_watchsimulator",
+            "watchos_9_8_arm64_watchsimulator",
+            "watchos_9_7_arm64_watchsimulator",
+            "watchos_9_6_arm64_watchsimulator",
+            "watchos_9_5_arm64_watchsimulator",
+            "watchos_9_4_arm64_watchsimulator",
+            "watchos_9_3_arm64_watchsimulator",
+            "watchos_9_2_arm64_watchsimulator",
+            "watchos_9_1_arm64_watchsimulator",
+            "watchos_9_0_arm64_watchsimulator",
+        ]
+
+
+class TestVisionOSPlatforms:
+    @pytest.mark.usefixtures("mock_visionos")
+    def test_version_detection(self) -> None:
+        platforms = list(tags.visionos_platforms(multiarch="arm64-xros"))
+        assert platforms == [
+            "visionos_2_1_arm64_xros",
+            "visionos_2_0_arm64_xros",
+        ]
+
+    @pytest.mark.usefixtures("mock_visionos")
+    def test_multiarch_detection(self) -> None:
+        platforms = list(tags.visionos_platforms(version=(2, 0)))
+        assert platforms == ["visionos_2_0_gothic_xros"]
+
+    def test_visionos_platforms(self) -> None:
+        # Pre-visionOS 2.0 releases won't match anything
+        assert list(tags.visionos_platforms((1, 3), "arm64-xros")) == []
+
+        # visionOS 2.0 returns exactly 1 match
+        assert list(tags.visionos_platforms((2, 0), "arm64-xros")) == [
+            "visionos_2_0_arm64_xros"
+        ]
+
+    def test_visionos_26_skips_missing_versions(self) -> None:
+        # Apple jumped from visionOS 2 to visionOS 26; 3-25 never existed.
+        platforms = list(tags.visionos_platforms((26, 1), "arm64-xrsimulator"))
+        assert platforms == [
+            "visionos_26_1_arm64_xrsimulator",
+            "visionos_26_0_arm64_xrsimulator",
+            "visionos_2_9_arm64_xrsimulator",
+            "visionos_2_8_arm64_xrsimulator",
+            "visionos_2_7_arm64_xrsimulator",
+            "visionos_2_6_arm64_xrsimulator",
+            "visionos_2_5_arm64_xrsimulator",
+            "visionos_2_4_arm64_xrsimulator",
+            "visionos_2_3_arm64_xrsimulator",
+            "visionos_2_2_arm64_xrsimulator",
+            "visionos_2_1_arm64_xrsimulator",
+            "visionos_2_0_arm64_xrsimulator",
+        ]
+
+
 class TestAndroidPlatforms:
     def test_non_android(self) -> None:
         non_android_error = pytest.raises(TypeError)
@@ -1011,6 +1221,9 @@ class TestManylinuxPlatform:
         ("Darwin", "mac_platforms"),
         ("iOS", "ios_platforms"),
         ("iPadOS", "ios_platforms"),
+        ("tvOS", "tvos_platforms"),
+        ("watchOS", "watchos_platforms"),
+        ("visionOS", "visionos_platforms"),
         ("Android", "android_platforms"),
         ("Linux", "_linux_platforms"),
         ("Generic", "_generic_platforms"),
