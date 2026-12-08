@@ -40,6 +40,10 @@ class TimeUtils:
     def time_parse_sdist_filename(self) -> None:
         parse_sdist_filename("example_project-1.2.3.tar.gz")
 
+    @add_attributes(pretty_name="parse_wheel_filename (simple)")
+    def time_parse_wheel_filename_simple(self) -> None:
+        parse_wheel_filename("example_project-1.2.3-py3-none-any.whl")
+
     @add_attributes(pretty_name="parse_wheel_filename (complex)")
     def time_parse_wheel_filename_complex(self) -> None:
         parse_wheel_filename(

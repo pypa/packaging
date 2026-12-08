@@ -8,6 +8,7 @@ from . import add_attributes
 
 class TimeFilenames:
     rounds = 4
+    simple_tags = "py3-none-any"
     complex_tags = "cp313.cp314-abi3.none-manylinux_2_17_x86_64.manylinux2014_x86_64"
 
     def setup(self) -> None:
@@ -22,6 +23,10 @@ class TimeFilenames:
     def time_sdist(self) -> None:
         self.sdist("Example_Project", "1.2.3")
 
+    @add_attributes(pretty_name="WheelFilename (simple)")
+    def time_wheel_simple(self) -> None:
+        self.wheel("Example_Project", "1.2.3", self.simple_tags)
+
     @add_attributes(pretty_name="WheelFilename (complex)")
     def time_wheel_complex(self) -> None:
         self.wheel("Example_Project", "1.2.3", self.complex_tags)
@@ -29,7 +34,7 @@ class TimeFilenames:
 
 class TimeFilenameParsing:
     rounds = 4
-    params: ClassVar = ["sdist", "compressed wheel"]
+    params: ClassVar = ["sdist", "wheel", "compressed wheel"]
     param_names: ClassVar = ["kind"]
 
     def setup(self, kind: str) -> None:
@@ -42,10 +47,12 @@ class TimeFilenameParsing:
             self.filename = "example_project-1.2.3.tar.gz"
             self.parse = filenames.SourceDistributionFilename.from_filename
         else:
-            self.filename = (
-                "example_project-1.2.3-"
-                "cp313.cp314-abi3.none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+            tags = (
+                "py3-none-any"
+                if kind == "wheel"
+                else "cp313.cp314-abi3.none-manylinux2014_x86_64.manylinux_2_17_x86_64"
             )
+            self.filename = f"example_project-1.2.3-{tags}.whl"
             self.parse = filenames.WheelFilename.from_filename
 
     def time_require_normalized(self, _kind: str) -> None:
