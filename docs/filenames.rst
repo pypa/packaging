@@ -3,7 +3,7 @@ Filenames
 
 Split, validate, and build wheel and source distribution filenames.
 
-.. versionadded:: 26.4
+.. versionadded:: 26.5
 
 From string to normalized filename
 ----------------------------------

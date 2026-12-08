@@ -304,6 +304,13 @@ def test_wheel_from_filename(
             {Tag("py3", "none", "any")},
             "0.a_b",
         ),
+        (  # A label longer than 16 characters is valid per PEP 825.
+            "numpy-2.3.2-1-cp313-cp313t-musllinux_1_2_x86_64-x86_64_v3_openblas.whl",
+            "numpy",
+            (1, ""),
+            {Tag("cp313", "cp313t", "musllinux_1_2_x86_64")},
+            "x86_64_v3_openblas",
+        ),
         (  # A third part that does not start with a digit is a Python tag.
             "foo-1.0-abc-py3-none-any.whl",
             "foo",
@@ -387,11 +394,6 @@ def test_strict_wheel_filename_valid(filename: str) -> None:
         (
             "foo-1.0-py3-none-any-X86.whl",  # Upper case variant label
             "Invalid wheel filename (invalid variant label 'X86')",
-            InvalidWheelFilename,
-        ),
-        (
-            "foo-1.0-1-py3-none-any-abcdefghijklmnopq.whl",  # Label too long
-            "Invalid wheel filename (invalid variant label 'abcdefghijklmnopq')",
             InvalidWheelFilename,
         ),
         (
@@ -558,7 +560,6 @@ def test_normalized_wheel_init(
         ({"build_tag": (True, "")}, "does not parse to the given parts"),
         ({"variant": ""}, "invalid variant label ''"),
         ({"variant": "Bad-Label"}, "invalid build number 'py3'"),
-        ({"variant": "x" * 17}, f"invalid variant label {'x' * 17!r}"),
         ({"tags": set()}, "invalid tag component '--'"),
         ({"tags": {Tag("py3", "none", "")}}, "invalid tag component 'py3-none-'"),
         ({"tags": {Tag("py3", "none", "a.b")}}, "does not parse to the given parts"),

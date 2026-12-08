@@ -64,7 +64,7 @@ class InvalidProjectName(InvalidFilename):
     The project name in a filename can be parsed, but is not a valid project
     name.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -72,7 +72,7 @@ class NonNormalizedName(InvalidFilename):
     """
     The project name in a filename is valid, but not normalized.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -80,7 +80,7 @@ class NonNormalizedVersion(InvalidFilename):
     """
     The version in a filename is valid, but not normalized.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -88,7 +88,7 @@ class NonNormalizedBuildTag(InvalidWheelFilename):
     """
     The build tag in a wheel filename is valid, but not normalized.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -96,7 +96,7 @@ class NonNormalizedTags(InvalidWheelFilename):
     """
     The tags in a wheel filename are valid, but not normalized.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -104,7 +104,7 @@ class ZipSdistFilename(InvalidSdistFilename):
     """
     The sdist filename uses the legacy ``.zip`` extension, not ``.tar.gz``.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -212,7 +212,7 @@ class WheelFilename:
     Instances are safe to serialize with :mod:`pickle`. They use a stable
     format so the same pickle can be loaded in future packaging releases.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
     __slots__ = ("_filename", "_normalized", "_parts")
@@ -468,7 +468,7 @@ class NormalizedWheelFilename:
     Instances are safe to serialize with :mod:`pickle`. They use a stable
     format so the same pickle can be loaded in future packaging releases.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
     __slots__ = ("_build_tag", "_name", "_tags", "_variant", "_version")
@@ -666,7 +666,7 @@ class SourceDistributionFilename:
     Instances are safe to serialize with :mod:`pickle`. They use a stable
     format so the same pickle can be loaded in future packaging releases.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
     __slots__ = ("_filename", "_normalized", "_parts")
@@ -866,7 +866,7 @@ class NormalizedSdistFilename:
     Instances are safe to serialize with :mod:`pickle`. They use a stable
     format so the same pickle can be loaded in future packaging releases.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
     __slots__ = ("_name", "_version")

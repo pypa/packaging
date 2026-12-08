@@ -58,7 +58,7 @@ class InvalidFilename(ValueError):
     """
     An invalid filename was found, users should refer to the packaging user guide.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -205,7 +205,10 @@ def canonicalize_version(
 
 # PEP 427: A build tag starts with digits, followed by a string.
 _build_tag_regex = re.compile(r"(\d+)(.*)", re.ASCII)
-_variant_label_regex = re.compile(r"[0-9a-z._]{1,16}", re.ASCII)
+# PEP 825: A variant label is non-empty, and contains only lower-case ASCII
+# letters, digits, underscores, and periods. The specification sets no limit
+# on its length.
+_variant_label_regex = re.compile(r"[0-9a-z._]+", re.ASCII)
 # PEP 427: Valid characters for an escaped project name in a wheel filename.
 # Requires at least one character so an empty project name is rejected.
 _wheel_name_regex = re.compile(r"[\w.]+")
@@ -218,7 +221,7 @@ class UnsortedWheelTags(InvalidWheelFilename):
     The compressed tag set components in a wheel filename are not in the
     sorted order required by :pep:`425`.
 
-    .. versionadded:: 26.4
+    .. versionadded:: 26.5
     """
 
 
@@ -290,18 +293,6 @@ def _parse_wheel_parts(
     The filename is only used in error messages.
     """
     name, version_part, build, tag_str, variant = parts
-    try:
-        tags = parse_tag(tag_str, validate_order=validate_order)
-    except UnsortedTagsError:
-        msg = (
-            "Invalid wheel filename (compressed tag set components must be in "
-            f"sorted order per PEP 425): {filename!r}"
-        )
-        raise UnsortedWheelTags(msg) from None
-    except InvalidTag:
-        inner = f"invalid tag component {tag_str!r}"
-        msg = f"Invalid wheel filename ({inner}): {filename!r}"
-        raise InvalidWheelFilename(msg) from None
 
     # The normalized form is common, and is faster to check than the rules.
     if _normalized_wheel_name_regex.fullmatch(name) is not None:
@@ -321,11 +312,6 @@ def _parse_wheel_parts(
         msg = f"Invalid wheel filename ({inner}): {filename!r}"
         raise InvalidWheelFilename(msg) from e
 
-    if variant is not None and _variant_label_regex.fullmatch(variant) is None:
-        inner = f"invalid variant label {variant!r}"
-        msg = f"Invalid wheel filename ({inner}): {filename!r}"
-        raise InvalidWheelFilename(msg)
-
     build_tag: BuildTag = ()
     if build is not None:
         build_tag = _parse_build_tag(build)
@@ -333,6 +319,25 @@ def _parse_wheel_parts(
             inner = f"invalid build tag {build!r}"
             msg = f"Invalid wheel filename ({inner}): {filename!r}"
             raise InvalidWheelFilename(msg)
+
+    try:
+        tags = parse_tag(tag_str, validate_order=validate_order)
+    except UnsortedTagsError:
+        msg = (
+            "Invalid wheel filename (compressed tag set components must be in "
+            f"sorted order per PEP 425): {filename!r}"
+        )
+        raise UnsortedWheelTags(msg) from None
+    except InvalidTag:
+        inner = f"invalid tag component {tag_str!r}"
+        msg = f"Invalid wheel filename ({inner}): {filename!r}"
+        raise InvalidWheelFilename(msg) from None
+
+    if variant is not None and _variant_label_regex.fullmatch(variant) is None:
+        inner = f"invalid variant label {variant!r}"
+        msg = f"Invalid wheel filename ({inner}): {filename!r}"
+        raise InvalidWheelFilename(msg)
+
     return normalized_name, version, build_tag, tags, variant
 
 
