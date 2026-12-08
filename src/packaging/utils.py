@@ -244,11 +244,10 @@ def _split_wheel_filename(filename: str, *, variants: bool = True) -> _WheelPart
     With ``variants`` false, a seventh part or a sixth part that is not a
     build number is rejected.
     """
-    if not filename.endswith(".whl"):
+    if (stem := filename.removesuffix(".whl")) == filename:
         msg = f"Invalid wheel filename (extension must be '.whl'): {filename!r}"
         raise InvalidWheelFilename(msg)
 
-    stem = filename[:-4]
     dashes = stem.count("-")
     if dashes == 4:
         name, version_part, tag_str = stem.split("-", 2)
