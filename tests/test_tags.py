@@ -89,10 +89,7 @@ def _mock_apple_mobile(
     def mock_ios_ver(*args: object) -> tuple[str, str, str, bool]:
         return ios_ver
 
-    if sys.version_info < (3, 13):
-        platform.ios_ver = mock_ios_ver  # type: ignore[attr-defined]
-    else:
-        monkeypatch.setattr(platform, "ios_ver", mock_ios_ver)
+    monkeypatch.setattr(platform, "ios_ver", mock_ios_ver, raising=False)
 
 
 @pytest.fixture
@@ -755,6 +752,21 @@ class TestWatchOSPlatforms:
         # watchOS 9.0 returns exactly 1 match
         assert list(tags.watchos_platforms((9, 0), "arm64_32-watchos")) == [
             "watchos_9_0_arm64_32_watchos"
+        ]
+
+        # watchOS 10.0 returns a match for 10.0, plus every 9.X
+        assert list(tags.watchos_platforms((10, 0), "x86_64-watchsimulator")) == [
+            "watchos_10_0_x86_64_watchsimulator",
+            "watchos_9_9_x86_64_watchsimulator",
+            "watchos_9_8_x86_64_watchsimulator",
+            "watchos_9_7_x86_64_watchsimulator",
+            "watchos_9_6_x86_64_watchsimulator",
+            "watchos_9_5_x86_64_watchsimulator",
+            "watchos_9_4_x86_64_watchsimulator",
+            "watchos_9_3_x86_64_watchsimulator",
+            "watchos_9_2_x86_64_watchsimulator",
+            "watchos_9_1_x86_64_watchsimulator",
+            "watchos_9_0_x86_64_watchsimulator",
         ]
 
     def test_watchos_26_skips_missing_versions(self) -> None:
