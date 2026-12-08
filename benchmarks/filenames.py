@@ -48,5 +48,5 @@ class TimeFilenameParsing:
             )
             self.parse = filenames.WheelFilename.from_filename
 
-    def time_normalize_strict(self, _kind: str) -> None:
-        self.parse(self.filename).normalize(strict=True)
+    def time_require_normalized(self, _kind: str) -> None:
+        self.parse(self.filename).require_normalized()

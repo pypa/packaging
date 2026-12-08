@@ -77,7 +77,7 @@ def test_sdist_init(name: str, version: str, expected_filename: str) -> None:
     assert fn.version == Version(version)
     assert fn == NormalizedSdistFilename(name, Version(version))
     expected = SourceDistributionFilename.from_filename(expected_filename)
-    assert expected.normalize(strict=True) == fn
+    assert expected.require_normalized() == fn
 
 
 @pytest.mark.parametrize(
@@ -143,7 +143,7 @@ def test_strict_sdist_filename_invalid(
     filename: str, error_message: str, error_type: type[InvalidFilename]
 ) -> None:
     with pytest.raises((InvalidFilename, ExceptionGroup)) as e:
-        SourceDistributionFilename.from_filename(filename).normalize(strict=True)
+        SourceDistributionFilename.from_filename(filename).require_normalized()
 
     if isinstance(e.value, ExceptionGroup):
         message = f"Non-normalized sdist filename: {filename!r}"
@@ -170,7 +170,7 @@ def test_strict_sdist_filename_multiple_errors(
     filename: str, error_types: list[type[InvalidFilename]]
 ) -> None:
     with pytest.raises(ExceptionGroup) as e:
-        SourceDistributionFilename.from_filename(filename).normalize(strict=True)
+        SourceDistributionFilename.from_filename(filename).require_normalized()
 
     assert [type(error) for error in e.value.exceptions] == error_types
 
@@ -180,7 +180,7 @@ def test_strict_sdist_filename_multiple_errors(
     ["foo-0.tar.gz", "foo_bar-10.20.0.tar.gz", "foo-1!2.0rc1.post2.dev3.tar.gz"],
 )
 def test_strict_sdist_filename_valid(filename: str) -> None:
-    SourceDistributionFilename.from_filename(filename).normalize(strict=True)
+    SourceDistributionFilename.from_filename(filename).require_normalized()
 
 
 # Wheels
@@ -261,7 +261,7 @@ def test_wheel_from_filename(
     raw = WheelFilename.from_filename(filename)
     assert raw.to_filename() == str(raw) == filename
     assert raw.variant is None
-    fn = raw.normalize(strict=True)
+    fn = raw.require_normalized()
     assert fn.name == name
     assert fn.version == version
     assert fn.build_tag == build_tag
@@ -318,7 +318,7 @@ def test_wheel_from_filename_variant(
 ) -> None:
     raw = WheelFilename.from_filename(filename)
     assert raw.variant == variant
-    fn = raw.normalize(strict=True)
+    fn = raw.require_normalized()
     assert fn.name == name
     assert fn.build_tag == build_tag
     assert fn.tags == tags
@@ -342,7 +342,7 @@ def test_wheel_from_filename_variant(
     ],
 )
 def test_strict_wheel_filename_valid(filename: str) -> None:
-    WheelFilename.from_filename(filename).normalize(strict=True)
+    WheelFilename.from_filename(filename).require_normalized()
 
 
 @pytest.mark.parametrize(
@@ -468,7 +468,7 @@ def test_strict_wheel_filename_invalid(
     filename: str, error_message: str, error_type: type[InvalidFilename]
 ) -> None:
     with pytest.raises((InvalidFilename, ExceptionGroup)) as e:
-        WheelFilename.from_filename(filename).normalize(strict=True)
+        WheelFilename.from_filename(filename).require_normalized()
 
     if isinstance(e.value, ExceptionGroup):
         message = f"Non-normalized wheel filename: {filename!r}"
@@ -504,7 +504,7 @@ def test_strict_wheel_filename_multiple_errors(
     filename: str, error_types: list[type[InvalidFilename]]
 ) -> None:
     with pytest.raises(ExceptionGroup) as e:
-        WheelFilename.from_filename(filename).normalize(strict=True)
+        WheelFilename.from_filename(filename).require_normalized()
 
     assert [type(error) for error in e.value.exceptions] == error_types
 
@@ -541,7 +541,7 @@ def test_normalized_wheel_init(
     assert fn.name == canonicalize_name(name)
     assert fn.version == Version(version)
     expected = WheelFilename.from_filename(expected_filename)
-    assert expected.normalize(strict=True) == fn
+    assert expected.require_normalized() == fn
 
 
 @pytest.mark.parametrize(
@@ -873,11 +873,11 @@ def test_setstate_invalid_filename() -> None:
 
 
 def test_strict_constructed() -> None:
-    WheelFilename("foo", "1.0", "py3-none-any", build_tag="1").normalize(strict=True)
-    SourceDistributionFilename("foo", "1.0").normalize(strict=True)
+    WheelFilename("foo", "1.0", "py3-none-any", build_tag="1").require_normalized()
+    SourceDistributionFilename("foo", "1.0").require_normalized()
     wf = WheelFilename("Foo", "01.0", "py3-none-any", build_tag="01")
     with pytest.raises(ExceptionGroup) as wheel_info:
-        wf.normalize(strict=True)
+        wf.require_normalized()
     assert [type(e) for e in wheel_info.value.exceptions] == [
         NonNormalizedName,
         NonNormalizedVersion,
@@ -885,7 +885,7 @@ def test_strict_constructed() -> None:
     ]
     assert wf.normalize().to_filename() == "foo-1.0-1-py3-none-any.whl"
     with pytest.raises(ExceptionGroup) as sdist_info:
-        SourceDistributionFilename("Foo", "01.0").normalize(strict=True)
+        SourceDistributionFilename("Foo", "01.0").require_normalized()
     assert [type(e) for e in sdist_info.value.exceptions] == [
         NonNormalizedName,
         NonNormalizedVersion,
@@ -895,23 +895,21 @@ def test_strict_constructed() -> None:
 def test_strict_after_replace() -> None:
     wf = WheelFilename.from_filename("Foo-01.0-py3-none-any.whl")
     with pytest.raises(ExceptionGroup):
-        wf.__replace__(build_tag="1").normalize(strict=True)
-    wf.__replace__(name="foo", version="1.0").normalize(strict=True)
+        wf.__replace__(build_tag="1").require_normalized()
+    wf.__replace__(name="foo", version="1.0").require_normalized()
     fn = SourceDistributionFilename.from_filename("Foo-01.0.zip")
     with pytest.raises(ExceptionGroup):
-        fn.__replace__(name="foo", version="1.0").normalize(strict=True)
-    fn.__replace__(name="foo", version="1.0", extension=".tar.gz").normalize(
-        strict=True
-    )
+        fn.__replace__(name="foo", version="1.0").require_normalized()
+    fn.__replace__(name="foo", version="1.0", extension=".tar.gz").require_normalized()
 
 
 def test_strict_after_pickle() -> None:
     wf = WheelFilename.from_filename("Foo-01.0-py3-none-any.whl")
     with pytest.raises(ExceptionGroup):
-        pickle.loads(pickle.dumps(wf)).normalize(strict=True)
+        pickle.loads(pickle.dumps(wf)).require_normalized()
     fn = SourceDistributionFilename.from_filename("Foo-01.0.tar.gz")
     with pytest.raises(ExceptionGroup):
-        pickle.loads(pickle.dumps(fn)).normalize(strict=True)
+        pickle.loads(pickle.dumps(fn)).require_normalized()
 
 
 @pytest.mark.parametrize("module", ["filenames", "utils"])
@@ -947,7 +945,7 @@ def test_match_args() -> None:
 def test_strict_message_gives_normalized_filename() -> None:
     wf = WheelFilename.from_filename("Foo.Bar-01.0-01-py3.py2-none-any.whl")
     with pytest.raises(ExceptionGroup) as e:
-        wf.normalize(strict=True)
+        wf.require_normalized()
     assert e.value.message == (
         "Non-normalized wheel filename: 'Foo.Bar-01.0-01-py3.py2-none-any.whl', "
         "should be 'foo_bar-1.0-1-py2.py3-none-any.whl'"
@@ -955,19 +953,18 @@ def test_strict_message_gives_normalized_filename() -> None:
 
     fn = SourceDistributionFilename.from_filename("Foo-Bar-01.0.zip")
     with pytest.raises(ExceptionGroup) as e:
-        fn.normalize(strict=True)
+        fn.require_normalized()
     assert e.value.message == (
         "Non-normalized sdist filename: 'Foo-Bar-01.0.zip', "
         "should be 'foo_bar-1.0.tar.gz'"
     )
 
 
-@pytest.mark.parametrize("strict", [False, True])
-def test_normalize_reuses_result(strict: bool) -> None:
+def test_normalize_reuses_result() -> None:
     wheel = WheelFilename.from_filename("foo-1.0-py3-none-any.whl")
     sdist = SourceDistributionFilename.from_filename("foo-1.0.tar.gz")
-    assert wheel.normalize(strict=strict) is wheel.normalize()
-    assert sdist.normalize(strict=strict) is sdist.normalize()
+    assert wheel.require_normalized() is wheel.normalize()
+    assert sdist.normalize() is sdist.require_normalized()
 
 
 def test_normalize_reuses_result_after_strict_error() -> None:
@@ -975,12 +972,12 @@ def test_normalize_reuses_result_after_strict_error() -> None:
     sdist = SourceDistributionFilename.from_filename("Foo-01.0.zip")
     for raw in (wheel, sdist):
         with pytest.raises(ExceptionGroup):
-            raw.normalize(strict=True)
+            raw.require_normalized()
         result = raw._normalized
         assert result is not None
         assert raw.normalize() is result
         with pytest.raises(ExceptionGroup):
-            raw.normalize(strict=True)
+            raw.require_normalized()
         assert raw.normalize() is result
 
 
@@ -991,4 +988,4 @@ def test_normalize_cache_reset_on_restore() -> None:
         raw.normalize()
         filename = raw.to_filename().replace("foo", "bar")
         raw.__setstate__(filename)
-        assert raw.normalize(strict=True).to_filename() == filename
+        assert raw.require_normalized().to_filename() == filename

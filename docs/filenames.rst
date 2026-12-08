@@ -21,7 +21,7 @@ From string to normalized filename
      - :class:`~packaging.filenames.SourceDistributionFilename`
      - :class:`~packaging.filenames.NormalizedSdistFilename`
 
-Both :class:`~packaging.filenames.WheelFilename` and :class:`~packaging.filenames.NormalizedWheelFilename`
+Both :class:`~packaging.filenames.WheelFilename` and :class:`~packaging.filenames.SourceDistributionFilename`
 follow the same pattern:
 
 ::
@@ -30,7 +30,7 @@ follow the same pattern:
         │  .from_filename()          — check structure
         ▼
     raw filename
-        │  .normalize(strict=False)  — parse and check parts
+        │  .normalize()              — parse and check parts
         ▼
     normalized filename
         │  str()                     — format with the standard extension
@@ -46,13 +46,14 @@ Using it usually looks like this:
    >>> raw = WheelFilename.from_filename("Foo.Bar-01.0-1-py3-none-any.whl")
    >>> raw.name, raw.version
    ('Foo.Bar', '01.0')
-   >>> wheel = raw.normalize(strict=False)
+   >>> wheel = raw.normalize()
    >>> wheel.name, wheel.version
    ('foo-bar', <Version('1.0')>)
    >>> str(wheel)
    'foo_bar-1.0-1-py3-none-any.whl'
 
-If you want to verify that a filename is already normalized, pass ``strict=True`` to normalize.
+To check that the original filename is already normalized and get its parsed
+parts, call ``.require_normalized()``.
 
 Parts and operations
 --------------------
@@ -107,10 +108,10 @@ Validation
 
 Invalid structure or parts raise
 :class:`~packaging.filenames.InvalidWheelFilename` or
-:class:`~packaging.filenames.InvalidSdistFilename`. By default,
-``.normalize()`` accepts legacy spellings. With ``strict=True``, it groups
-normalization problems in an :external:exc:`ExceptionGroup`. The group gives
-the normalized filename when the project name is valid.
+:class:`~packaging.filenames.InvalidSdistFilename`. ``.normalize()`` accepts
+legacy spellings. ``.require_normalized()`` groups normalization problems in
+an :external:exc:`ExceptionGroup`. The group gives the normalized filename
+when the project name is valid.
 
 .. list-table::
    :header-rows: 1
@@ -144,7 +145,7 @@ specific error types. This example accepts legacy name and version spellings.
    from packaging.filenames import NonNormalizedName, NonNormalizedVersion
 
    try:
-       wheel = raw.normalize(strict=True)
+       wheel = raw.require_normalized()
    except* (NonNormalizedName, NonNormalizedVersion):
        wheel = raw.normalize()
 
@@ -172,7 +173,7 @@ tuples.
 * **Variant support.** The filename API accepts wheel variants (:pep:`825`).
   To keep the legacy behavior, reject wheels with a non-``None`` ``.variant``.
 * **Tag order.** The old ``validate_order=True`` checks tag order only.
-  To keep that check, call ``.normalize(strict=True)``, raise any grouped
+  To keep that check, call ``.require_normalized()``, raise any grouped
   :class:`~packaging.filenames.UnsortedWheelTags` error, and retry
   ``.normalize()`` if only other errors were raised.
 

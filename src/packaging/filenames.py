@@ -365,26 +365,14 @@ class WheelFilename:
         """
         return self._filename
 
-    def normalize(self, *, strict: bool = False) -> NormalizedWheelFilename:
+    def normalize(self) -> NormalizedWheelFilename:
         """
         Parse the parts into a :class:`NormalizedWheelFilename`.
 
-        Parsing accepts legacy names, versions, and tag orders. With
-        **strict**, the filename must also be in its normalized form: the name,
-        version, build tag, and tags must be normalized. This includes
-        compressed tag set components in the sorted order required by
-        :pep:`425`.
+        Parsing accepts legacy names, versions, and tag orders. Use
+        :meth:`require_normalized` to check the original filename.
 
-        Normalization errors are collected into an
-        :external:exc:`ExceptionGroup`. Each problem has its own exception
-        class, such as :class:`NonNormalizedName` or
-        :class:`UnsortedWheelTags`, so ``except*`` can select the checks to act
-        on. Call :meth:`normalize` again without **strict** to ignore them.
-
-        :param bool strict: Require a normalized filename.
         :raises InvalidWheelFilename: If a part is not valid.
-        :raises ExceptionGroup: If **strict** is true and the filename is not
-            normalized.
 
         >>> from packaging.filenames import WheelFilename
         >>> wf = WheelFilename.from_filename("Foo-1.0-py3-none-any.whl").normalize()
@@ -406,8 +394,24 @@ class WheelFilename:
                 result._variant,
             ) = _parse_wheel_parts(self._filename, self._parts)
             self._normalized = result
-        if strict:
-            self._check_normalized(result)
+        return result
+
+    def require_normalized(self) -> NormalizedWheelFilename:
+        """Check that the filename is already normalized and return its parsed parts.
+
+        The name, version, build tag, and tags must be normalized. The
+        components of compressed tag sets must be sorted as required by :pep:`425`.
+
+        Normalization errors are collected into an :external:exc:`ExceptionGroup`.
+        Use ``except*`` to handle individual errors, such as
+        :class:`NonNormalizedName` or :class:`UnsortedWheelTags`. Call
+        :meth:`normalize` to get the parsed parts without these checks.
+
+        :raises InvalidWheelFilename: If a part is not valid.
+        :raises ExceptionGroup: If the filename is not normalized.
+        """
+        result = self.normalize()
+        self._check_normalized(result)
         return result
 
     def _check_normalized(self, result: NormalizedWheelFilename) -> None:
@@ -788,25 +792,14 @@ class SourceDistributionFilename:
         """
         return self._filename
 
-    def normalize(self, *, strict: bool = False) -> NormalizedSdistFilename:
+    def normalize(self) -> NormalizedSdistFilename:
         """
         Parse the parts into a :class:`NormalizedSdistFilename`.
 
         Parsing accepts legacy names, versions, and the ``.zip`` extension.
-        With **strict**, the filename must also be in its normalized form: the
-        extension must be ``.tar.gz``, and the name and version must be
-        normalized.
+        Use :meth:`require_normalized` to check the original filename.
 
-        Normalization errors are collected into an
-        :external:exc:`ExceptionGroup`. Each problem has its own exception
-        class, such as :class:`NonNormalizedName`, so ``except*`` can select
-        the checks to act on. Call :meth:`normalize` again without **strict**
-        to ignore them.
-
-        :param bool strict: Require a normalized filename.
         :raises InvalidSdistFilename: If the version is not valid.
-        :raises ExceptionGroup: If **strict** is true and the filename is not
-            normalized.
 
         >>> from packaging.filenames import SourceDistributionFilename
         >>> fn = SourceDistributionFilename.from_filename("Foo-1.0.tar.gz").normalize()
@@ -822,8 +815,24 @@ class SourceDistributionFilename:
                 self._filename, self._parts
             )
             self._normalized = result
-        if strict:
-            self._check_normalized(result)
+        return result
+
+    def require_normalized(self) -> NormalizedSdistFilename:
+        """Check that the filename is already normalized and return its parsed parts.
+
+        The extension must be ``.tar.gz``, and the name and version must be
+        normalized.
+
+        Normalization errors are collected into an :external:exc:`ExceptionGroup`.
+        Use ``except*`` to handle individual errors, such as
+        :class:`NonNormalizedName`. Call :meth:`normalize` to get the parsed
+        parts without these checks.
+
+        :raises InvalidSdistFilename: If the version is not valid.
+        :raises ExceptionGroup: If the filename is not normalized.
+        """
+        result = self.normalize()
+        self._check_normalized(result)
         return result
 
     def _check_normalized(self, result: NormalizedSdistFilename) -> None:
