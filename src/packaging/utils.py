@@ -408,9 +408,9 @@ def _split_sdist_filename(filename: str) -> tuple[str, str, str]:
     """Split a sdist filename into its raw name, version, and extension."""
     # PEP 625: Source distributions must end with .tar.gz. Parsing also
     # accepts .zip for backward compatibility.
-    if filename.endswith(".tar.gz"):
+    if (stem := filename.removesuffix(".tar.gz")) != filename:
         ext = ".tar.gz"
-    elif filename.endswith(".zip"):
+    elif (stem := filename.removesuffix(".zip")) != filename:
         ext = ".zip"
     else:
         inner = "extension must be '.tar.gz' or '.zip'"
@@ -420,15 +420,15 @@ def _split_sdist_filename(filename: str) -> tuple[str, str, str]:
     # PEP 625: Source distributions may only have one hyphen, separating
     # the name and version. Validation rejects extra hyphens via the
     # normalized name check.
-    name_part, sep, version_part = filename[: -len(ext)].rpartition("-")
-    if not sep:
+    name_part, sep, version_part = stem.rpartition("-")
+    if name_part:
+        return name_part, version_part, ext
+    if sep:
+        inner = "empty project name"
+    else:
         inner = "hyphen must separate name and version parts"
-        msg = f"Invalid sdist filename ({inner}): {filename!r}"
-        raise InvalidSdistFilename(msg)
-    if not name_part:
-        msg = f"Invalid sdist filename (empty project name): {filename!r}"
-        raise InvalidSdistFilename(msg)
-    return name_part, version_part, ext
+    msg = f"Invalid sdist filename ({inner}): {filename!r}"
+    raise InvalidSdistFilename(msg)
 
 
 def _parse_sdist_parts(
