@@ -1037,6 +1037,8 @@ class Metadata:
         """
         for name, validator in Metadata.__dict__.items():
             if isinstance(validator, _Validator) and name != "description":
+                if name == "license" and self.license_expression is not None:
+                    continue
                 value = getattr(self, name)
                 email_name = _RAW_TO_EMAIL_MAPPING[name]
                 if value is not None:
