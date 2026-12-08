@@ -289,6 +289,21 @@ def parse_tag(
     if limit is not None and limit < 0:
         raise ValueError("limit must be non-negative")
 
+    if "." not in tag:
+        parts = tag.split("-")
+        if "" in parts:
+            raise InvalidTag(f"Tag {tag!r} has an empty component: ''")
+        if limit == 0:
+            raise TooManyTagsError(
+                "Compressed tag set would generate 1 tags, exceeding limit 0"
+            )
+        if len(parts) != 3:
+            raise InvalidTag(f"Tag {tag!r} must have exactly three components")
+        interpreter, abi, platform_ = parts
+        if not interpreter.isidentifier():
+            raise InvalidTag(f"Tag {tag!r} has an invalid interpreter: {interpreter!r}")
+        return frozenset((Tag(interpreter, abi, platform_),))
+
     component_parts = [component.split(".") for component in tag.split("-")]
     for parts in component_parts:
         if "" in parts:
