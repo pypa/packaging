@@ -1421,6 +1421,28 @@ class TestFastMatch:
 
 
 class TestSpecifierSet:
+    def test_filter_overlapping_exclusions_within_bounds(self) -> None:
+        clauses = [">=1.0", "<3", "!=0.*", "!=1.2.*", "!=1.2.1", "!=2+local", "!=4.*"]
+        versions = [
+            "0",
+            "1",
+            "1.2",
+            "1.2.1",
+            "1.2.2",
+            "1.3",
+            "2",
+            "2+local",
+            "2+other",
+            "3",
+        ]
+        for order in (clauses, reversed(clauses)):
+            assert list(SpecifierSet(",".join(order)).filter(versions)) == [
+                "1",
+                "1.3",
+                "2",
+                "2+other",
+            ]
+
     @pytest.mark.parametrize("num_exclusions", [1, 64])
     def test_filter_excludes_odd_major_versions(self, num_exclusions: int) -> None:
         last = 2 * num_exclusions
