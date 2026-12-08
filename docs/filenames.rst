@@ -53,7 +53,8 @@ Using it usually looks like this:
    'foo_bar-1.0-1-py3-none-any.whl'
 
 To check that the original filename is already normalized and get its parsed
-parts, call ``.require_normalized()``.
+parts, call ``.require_normalized()``. The computed name is cached, so calling
+``.normalize()`` later is fast.
 
 Parts and operations
 --------------------
@@ -149,7 +150,7 @@ specific error types. This example accepts legacy name and version spellings.
    except* (NonNormalizedName, NonNormalizedVersion):
        wheel = raw.normalize()
 
-The second call reuses the parsed parts from the first call.
+The second call reuses the parsed parts from the first call for performance.
 
 On Python 3.10, catch the backported group and inspect ``.exceptions``
 (see :doc:`errors`).
