@@ -893,16 +893,15 @@ def android_platforms(
 
 def _linux_platforms(is_32bit: bool = _32_BIT_INTERPRETER) -> Iterator[str]:
     linux = _normalize_string(sysconfig.get_platform())
-    if not linux.startswith("linux_"):
+    if (arch := linux.removeprefix("linux_")) == linux:
         # we should never be here, just yield the sysconfig one and return
         yield linux
         return
     if is_32bit:
-        if linux == "linux_x86_64":
-            linux = "linux_i686"
-        elif linux == "linux_aarch64":
-            linux = "linux_armv8l"
-    _, arch = linux.split("_", 1)
+        if arch == "x86_64":
+            arch = "i686"
+        elif arch == "aarch64":
+            arch = "armv8l"
     archs = {"armv8l": ["armv8l", "armv7l"]}.get(arch, [arch])
     for arch in archs:
         yield f"linux_{arch}"
