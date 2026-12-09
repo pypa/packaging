@@ -21,6 +21,7 @@ from typing import (
     Literal,
     NamedTuple,
     SupportsInt,
+    TypeAlias,
 )
 
 if typing.TYPE_CHECKING:
@@ -67,15 +68,15 @@ def __dir__() -> list[str]:
     return __all__
 
 
-LocalType = tuple[int | str, ...]
+LocalType: TypeAlias = tuple[int | str, ...]
 
-CmpLocalType = tuple[tuple[int, str], ...]
-CmpSuffix = tuple[int, int, int, int, int, int]
-CmpKey = (
+CmpLocalType: TypeAlias = tuple[tuple[int, str], ...]
+CmpSuffix: TypeAlias = tuple[int, int, int, int, int, int]
+CmpKey: TypeAlias = (
     tuple[int, tuple[int, ...], CmpSuffix]
     | tuple[int, tuple[int, ...], CmpSuffix, CmpLocalType]
 )
-VersionComparisonMethod = Callable[[CmpKey, CmpKey], bool]
+VersionComparisonMethod: TypeAlias = Callable[[CmpKey, CmpKey], bool]
 
 
 # Sentinel for __replace__, typed as Any so it can be the default for any field.

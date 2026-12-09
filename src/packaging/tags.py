@@ -26,6 +26,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from importlib.machinery import EXTENSION_SUFFIXES
 from typing import (
     TYPE_CHECKING,
+    TypeAlias,
     TypeVar,
     cast,
 )
@@ -68,14 +69,14 @@ def __dir__() -> list[str]:
 
 logger = logging.getLogger(__name__)
 
-PythonVersion = Sequence[int]
+PythonVersion: TypeAlias = Sequence[int]
 """
 A sequence of integers describing a Python version, e.g. ``(3, 13)``.
 
 .. versionadded:: 20.0
 """
 
-AppleVersion = tuple[int, int]
+AppleVersion: TypeAlias = tuple[int, int]
 """
 A ``(major, minor)`` integer pair describing an Apple OS version.
 
