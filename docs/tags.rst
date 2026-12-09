@@ -19,16 +19,33 @@ Usage
     >>> supported_tags = list(sys_tags())
     >>> looking_for in supported_tags
     True
-    >>> really_old = Tag("py1", "none", "any")
-    >>> wheels = {really_old, looking_for}
-    >>> best_wheel = None
-    >>> for supported_tag in supported_tags:
-    ...     for wheel_tag in wheels:
-    ...         if supported_tag == wheel_tag:
-    ...             best_wheel = wheel_tag
-    ...             break
-    >>> best_wheel == looking_for
-    True
+
+To select the best wheel from a set of candidates, pass the supported tags,
+most preferred first, to :func:`create_compatible_tags_selector`. The callable
+it returns ranks the candidates by their best matching tag and drops candidates
+with no compatible tag. For instance, with these tags supported by a CPython
+3.12 Linux target:
+
+.. doctest::
+
+    >>> from packaging.tags import Tag, create_compatible_tags_selector
+    >>> from packaging.utils import parse_wheel_filename
+    >>> supported_tags = [
+    ...     Tag("cp312", "cp312", "manylinux_2_17_x86_64"),
+    ...     Tag("cp312", "abi3", "manylinux_2_17_x86_64"),
+    ...     Tag("py3", "none", "any"),
+    ... ]
+    >>> select_wheels = create_compatible_tags_selector(supported_tags)
+    >>> filenames = [
+    ...     "foo-1.0-py2.py3-none-any.whl",
+    ...     "foo-1.0-py3-none-win_amd64.whl",
+    ...     "foo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+    ... ]
+    >>> list(select_wheels(
+    ...     (filename, parse_wheel_filename(filename)[-1])
+    ...     for filename in filenames
+    ... ))
+    ['foo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl', 'foo-1.0-py2.py3-none-any.whl']
 
 Reference
 ---------
