@@ -91,9 +91,9 @@ class Op(Node):
         return str(self)
 
 
-MarkerLogical = Literal["and", "or"]
-MarkerVar = Variable | Value
-MarkerItem = tuple[MarkerVar, Op, MarkerVar]
+MarkerLogical: TypeAlias = Literal["and", "or"]
+MarkerVar: TypeAlias = Variable | Value
+MarkerItem: TypeAlias = tuple[MarkerVar, Op, MarkerVar]
 MarkerAtom: TypeAlias = "MarkerItem | MarkerList"
 MarkerList: TypeAlias = "list[MarkerAtom | MarkerLogical]"
 
