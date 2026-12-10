@@ -119,7 +119,8 @@ Logical operators work as you'd expect. The :ref:`dependency specifier
 specification <pypug:dependency-specifiers>` says ``extra != "name"`` should
 not be used in published metadata but allows arbitrary handling; this is
 handled logically if encountered.  Any operator other than ``==`` and ``!=`` on
-``extra`` raises :exc:`UndefinedComparison` in this mode.
+``extra`` raises :exc:`UndefinedComparison`, whether ``extra`` holds a set of
+names or a single string.
 
 .. doctest::
 

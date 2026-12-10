@@ -732,9 +732,10 @@ class Marker:
         :raises UndefinedComparison: If the marker uses a comparison on values
             that are not valid versions per the :ref:`specification of version
             specifiers <pypug:version-specifiers>`, or ``extra`` holds
-            something other than a string or a set, or a set of extras is used
-            with an operator other than ``==`` or ``!=``, or a set-valued marker
-            is given a string or used on the left-hand side of a comparison.
+            something other than a string or a set, or ``extra`` (string or
+            set) is used with an operator other than ``==`` or ``!=``, or a
+            set-valued marker is given a string or used on the left-hand side
+            of a comparison.
         :raises UndefinedEnvironmentName: If the marker references a value that
             is missing from ``environment``.
         :returns: ``True`` if the marker matches, otherwise ``False``.
