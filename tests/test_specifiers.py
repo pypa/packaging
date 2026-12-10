@@ -118,6 +118,8 @@ class TestSpecifier:
             "==",
             "===",
             "=== ",
+            "===hello,",
+            "===moo,<=0.1",
             # Local segment on operators which don't support them
             "~=1.0+5",
             ">=1.0+deadbeef",
