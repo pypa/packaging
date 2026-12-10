@@ -86,8 +86,22 @@ def _mock_apple_mobile(
     )
 
     # Mock the return value of platform.ios_ver.
-    def mock_ios_ver(*args: object) -> tuple[str, str, str, bool]:
+    def mock_ios_ver(*args: object, **kwargs: object) -> tuple[str, str, str, bool]:
         return ios_ver
+
+    monkeypatch.setattr(platform, "ios_ver", mock_ios_ver, raising=False)
+
+
+def _mock_ios_ver_without_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # If ctypes isn't available, platform.ios_ver() can't determine the
+    # version, and returns the fallback values it was given.
+    def mock_ios_ver(
+        system: str = "",
+        release: str = "",
+        model: str = "",
+        is_simulator: bool = False,
+    ) -> tuple[str, str, str, bool]:
+        return (system, release, model, is_simulator)
 
     monkeypatch.setattr(platform, "ios_ver", mock_ios_ver, raising=False)
 
@@ -561,6 +575,14 @@ class TestIOSPlatforms:
         ]
 
     @pytest.mark.usefixtures("mock_ios")
+    def test_version_detection_without_ctypes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _mock_ios_ver_without_ctypes(monkeypatch)
+        platforms = list(tags.ios_platforms(multiarch="arm64-iphoneos"))
+        assert platforms == ["ios_12_0_arm64_iphoneos"]
+
+    @pytest.mark.usefixtures("mock_ios")
     def test_multiarch_detection(self) -> None:
         platforms = list(tags.ios_platforms(version=(12, 0)))
         assert platforms == ["ios_12_0_gothic_iphoneos"]
@@ -636,6 +658,19 @@ class TestIOSPlatforms:
             p.startswith(f"ios_{major}_") for p in platforms for major in range(19, 26)
         )
 
+    @pytest.mark.parametrize("version", [(19, 0), (25, 0), (25, 3)])
+    def test_ios_missing_version_requested(self, version: tags.AppleVersion) -> None:
+        # iOS 19-25 never existed, so no tags should be yielded for the
+        # requested version; only for the versions that actually preceded it.
+        platforms = list(tags.ios_platforms(version, "arm64-iphoneos"))
+        assert platforms[:2] == [
+            "ios_18_9_arm64_iphoneos",
+            "ios_18_8_arm64_iphoneos",
+        ]
+        assert platforms[-1] == "ios_12_0_arm64_iphoneos"
+        # 10 minors for each of 18..12
+        assert len(platforms) == 7 * 10
+
     def test_ios_27_includes_26(self) -> None:
         platforms = list(tags.ios_platforms((27, 2), "arm64-iphonesimulator"))
         assert platforms[:15] == [
@@ -680,6 +715,14 @@ class TestTvOSPlatforms:
         ]
 
     @pytest.mark.usefixtures("mock_tvos")
+    def test_version_detection_without_ctypes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _mock_ios_ver_without_ctypes(monkeypatch)
+        platforms = list(tags.tvos_platforms(multiarch="arm64-appletvos"))
+        assert platforms == ["tvos_12_0_arm64_appletvos"]
+
+    @pytest.mark.usefixtures("mock_tvos")
     def test_multiarch_detection(self) -> None:
         platforms = list(tags.tvos_platforms(version=(12, 0)))
         assert platforms == ["tvos_12_0_gothic_appletvos"]
@@ -720,6 +763,19 @@ class TestTvOSPlatforms:
         assert platforms[-1] == "tvos_12_0_arm64_appletvsimulator"
         assert len(platforms) == 2 + 7 * 10
 
+    @pytest.mark.parametrize("version", [(19, 0), (25, 0), (25, 3)])
+    def test_tvos_missing_version_requested(self, version: tags.AppleVersion) -> None:
+        # tvOS 19-25 never existed, so no tags should be yielded for the
+        # requested version; only for the versions that actually preceded it.
+        platforms = list(tags.tvos_platforms(version, "arm64-appletvos"))
+        assert platforms[:2] == [
+            "tvos_18_9_arm64_appletvos",
+            "tvos_18_8_arm64_appletvos",
+        ]
+        assert platforms[-1] == "tvos_12_0_arm64_appletvos"
+        # 10 minors for each of 18..12
+        assert len(platforms) == 7 * 10
+
 
 class TestWatchOSPlatforms:
     @pytest.mark.usefixtures("mock_watchos")
@@ -739,6 +795,14 @@ class TestWatchOSPlatforms:
             "watchos_9_1_arm64_32_watchos",
             "watchos_9_0_arm64_32_watchos",
         ]
+
+    @pytest.mark.usefixtures("mock_watchos")
+    def test_version_detection_without_ctypes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _mock_ios_ver_without_ctypes(monkeypatch)
+        platforms = list(tags.watchos_platforms(multiarch="arm64_32-watchos"))
+        assert platforms == ["watchos_9_0_arm64_32_watchos"]
 
     @pytest.mark.usefixtures("mock_watchos")
     def test_multiarch_detection(self) -> None:
@@ -806,6 +870,21 @@ class TestWatchOSPlatforms:
             "watchos_9_0_arm64_watchsimulator",
         ]
 
+    @pytest.mark.parametrize("version", [(12, 0), (25, 0), (25, 3)])
+    def test_watchos_missing_version_requested(
+        self, version: tags.AppleVersion
+    ) -> None:
+        # watchOS 12-25 never existed, so no tags should be yielded for the
+        # requested version; only for the versions that actually preceded it.
+        platforms = list(tags.watchos_platforms(version, "arm64_32-watchos"))
+        assert platforms[:2] == [
+            "watchos_11_9_arm64_32_watchos",
+            "watchos_11_8_arm64_32_watchos",
+        ]
+        assert platforms[-1] == "watchos_9_0_arm64_32_watchos"
+        # 10 minors for each of 11..9
+        assert len(platforms) == 3 * 10
+
 
 class TestVisionOSPlatforms:
     @pytest.mark.usefixtures("mock_visionos")
@@ -815,6 +894,14 @@ class TestVisionOSPlatforms:
             "visionos_2_1_arm64_xros",
             "visionos_2_0_arm64_xros",
         ]
+
+    @pytest.mark.usefixtures("mock_visionos")
+    def test_version_detection_without_ctypes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _mock_ios_ver_without_ctypes(monkeypatch)
+        platforms = list(tags.visionos_platforms(multiarch="arm64-xros"))
+        assert platforms == ["visionos_2_0_arm64_xros"]
 
     @pytest.mark.usefixtures("mock_visionos")
     def test_multiarch_detection(self) -> None:
@@ -846,6 +933,26 @@ class TestVisionOSPlatforms:
             "visionos_2_2_arm64_xrsimulator",
             "visionos_2_1_arm64_xrsimulator",
             "visionos_2_0_arm64_xrsimulator",
+        ]
+
+    @pytest.mark.parametrize("version", [(3, 0), (25, 0), (25, 3)])
+    def test_visionos_missing_version_requested(
+        self, version: tags.AppleVersion
+    ) -> None:
+        # visionOS 3-25 never existed, so no tags should be yielded for the
+        # requested version; only for the versions that actually preceded it.
+        platforms = list(tags.visionos_platforms(version, "arm64-xros"))
+        assert platforms == [
+            "visionos_2_9_arm64_xros",
+            "visionos_2_8_arm64_xros",
+            "visionos_2_7_arm64_xros",
+            "visionos_2_6_arm64_xros",
+            "visionos_2_5_arm64_xros",
+            "visionos_2_4_arm64_xros",
+            "visionos_2_3_arm64_xros",
+            "visionos_2_2_arm64_xros",
+            "visionos_2_1_arm64_xros",
+            "visionos_2_0_arm64_xros",
         ]
 
 

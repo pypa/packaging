@@ -816,7 +816,11 @@ def _apple_mobile_platforms(
         # If an Apple mobile OS is the current platform, ios_ver *must* be
         # defined. However, it won't exist for CPython versions before 3.13,
         # which causes a mypy error.
-        _, release, _, _ = platform.ios_ver()  # type: ignore[attr-defined, unused-ignore]
+        #
+        # If ctypes isn't available, ios_ver() can't determine the version, and
+        # returns the fallback values provided; assume the oldest supported
+        # version.
+        _, release, _, _ = platform.ios_ver(release=f"{min_major}.0")  # type: ignore[attr-defined, unused-ignore]
         version = cast("AppleVersion", tuple(map(int, release.split(".")[:2])))
 
     if multiarch is None:
@@ -837,23 +841,27 @@ def _apple_mobile_platforms(
     if version[0] < min_major:
         return
 
-    # Consider the actual X.Y version that was requested.
-    yield platform_template.format(
-        os_name=os_name, major=version[0], minor=version[1], multiarch=multiarch
-    )
+    # In 2025, Apple renumbered all its platforms to version 26, skipping
+    # every major version between the last release and 26. No platform tags
+    # can exist for those versions.
+    def _is_skipped(major: int) -> bool:
+        return last_major_before_26 < major < 26
 
-    # Consider every minor version from X.0 to the minor version prior to the
-    # version requested by the platform.
-    for minor in range(version[1] - 1, -1, -1):
+    if not _is_skipped(version[0]):
+        # Consider the actual X.Y version that was requested.
         yield platform_template.format(
-            os_name=os_name, major=version[0], minor=minor, multiarch=multiarch
+            os_name=os_name, major=version[0], minor=version[1], multiarch=multiarch
         )
 
+        # Consider every minor version from X.0 to the minor version prior to
+        # the version requested by the platform.
+        for minor in range(version[1] - 1, -1, -1):
+            yield platform_template.format(
+                os_name=os_name, major=version[0], minor=minor, multiarch=multiarch
+            )
+
     for major in range(version[0] - 1, min_major - 1, -1):
-        # In 2025, Apple renumbered all its platforms to version 26, skipping
-        # every major version between the last release and 26. No platform
-        # tags can exist for those versions.
-        if last_major_before_26 < major < 26:
+        if _is_skipped(major):
             continue
         for minor in range(9, -1, -1):
             yield platform_template.format(
