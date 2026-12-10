@@ -405,6 +405,10 @@ def _evaluate_markers(
                     f"side of {op.serialize()!r}."
                 )
             lhs_value, rhs_value = _normalize(lhs_value, rhs_value, key=environment_key)
+            if environment_key == "extra" and op.serialize() not in ("==", "!="):
+                raise UndefinedComparison(
+                    f"Undefined {op!r} on {lhs_value!r} and {rhs_value!r}."
+                )
             groups[-1].append(_eval_op(lhs_value, op, rhs_value, key=environment_key))
         elif marker == "or":
             groups.append([])
