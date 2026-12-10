@@ -633,16 +633,6 @@ def compatible_tags(
     - ``<interpreter>-none-any`` if ``interpreter`` is provided
     - ``py*-none-any``
 
-    Omitting ``interpreter`` skips the interpreter-specific tag, even when
-    ``python_version`` defaults to the running Python version.
-
-    >>> Tag("cp312", "none", "any") in compatible_tags((3, 12), platforms=[])
-    False
-    >>> Tag("cp312", "none", "any") in compatible_tags(
-    ...     (3, 12), interpreter="cp312", platforms=[]
-    ... )
-    True
-
     :param Sequence python_version: A one- or two-item sequence representing the
                                  compatible version of Python. Defaults to
                                  ``sys.version_info[:2]``.
