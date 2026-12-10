@@ -161,20 +161,6 @@ def test_canonicalize_version_no_strip_trailing_zero(version: str) -> None:
                 Tag("py3", "none", "manylinux2014_x86_64"),
             },
         ),
-        (
-            "foo_bár-1.0-py3-none-any.whl",
-            "foo-bár",
-            Version("1.0"),
-            (),
-            {Tag("py3", "none", "any")},
-        ),
-        (
-            "foo_bár-1.0-1000-py3-none-any.whl",
-            "foo-bár",
-            Version("1.0"),
-            (1000, ""),
-            {Tag("py3", "none", "any")},
-        ),
     ],
 )
 def test_parse_wheel_filename(
@@ -191,6 +177,9 @@ def test_parse_wheel_filename(
         ("foo__bar-1.0-py3-none-any.whl"),  # Invalid name (`__`)
         ("foo\n-1.0-py3-none-any.whl"),  # Invalid name (`\n`)
         ("foo#bar-1.0-py3-none-any.whl"),  # Invalid name (`#`)
+        ("foo_bár-1.0-py3-none-any.whl"),  # Non-ASCII name
+        ("foo_bár-1.0-1000-py3-none-any.whl"),  # Non-ASCII name (with build number)
+        ("foo\u0661-1.0-py3-none-any.whl"),  # Non-ASCII digit
         ("-1.0-py3-none-any.whl"),  # Empty project name
         ("-1.0-200-py3-none-any.whl"),  # Empty project name (with build number)
         ("foobar-1.x-py3-none-any.whl"),  # Invalid version (`1.x`)
@@ -250,6 +239,8 @@ def test_parse_sdist_filename(filename: str, name: str, version: Version) -> Non
         ("foo-1.x.tar.gz"),  # Invalid version
         ("-1.0.tar.gz"),  # Empty project name
         ("-1.0.zip"),  # Empty project name (zip)
+        ("foo_b\u00e1r-1.0.tar.gz"),  # Non-ASCII name
+        ("foo\u0661-1.0.zip"),  # Non-ASCII digit
     ],
 )
 def test_parse_sdist_invalid_filename(filename: str) -> None:
