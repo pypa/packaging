@@ -163,7 +163,7 @@ class DependencyGroupResolver:
             with _ErrorCollector().on_exit(
                 f"[dependency-groups] data for {group!r} was malformed"
             ) as errors:
-                self._validate(group, group, [], set(), errors)
+                self._validate(group, group, errors)
 
         return self._resolve(group)
 
@@ -171,51 +171,90 @@ class DependencyGroupResolver:
         self,
         group: str,
         requested_group: str,
-        stack: list[str],
-        visited: set[str],
         errors: _ErrorCollector,
     ) -> None:
         """
         Parse every group reachable from ``group`` exactly once and record parse
         errors and include cycles in ``errors``.
 
+        The include graph is walked depth-first with an explicit stack, so long
+        include chains do not hit the interpreter's recursion limit.
+
         :param group: The normalized name of the group to validate.
         :param requested_group: The group which was used in the original, user-facing
             request.
-        :param stack: The groups on the current include path.
-        :param visited: The groups which were already validated in this call.
         :param errors: An error collector in active use.
         """
-        visited.add(group)
-        stack.append(group)
-        for item in self._parse_group(group, errors):
-            if isinstance(item, DependencyGroupInclude):
-                include_group = _normalize_name(item.include_group)
-                if include_group in stack:
-                    errors.error(
-                        CyclicDependencyGroup(requested_group, group, include_group)
-                    )
-                elif include_group not in visited:
-                    self._validate(
-                        include_group, requested_group, stack, visited, errors
-                    )
-        stack.pop()
+        visited = {group}
+        # The groups on the current include path
+        stack = [group]
+        on_stack = {group}
+        # For each group in ``stack``, an iterator over its unvisited items
+        pending = [iter(self._parse_group(group, errors))]
+        while pending:
+            # Parsed items are never None, so None means the group is done
+            item = next(pending[-1], None)
+            if item is None:
+                pending.pop()
+                on_stack.remove(stack.pop())
+                continue
+            if not isinstance(item, DependencyGroupInclude):
+                continue
+            include_group = _normalize_name(item.include_group)
+            if include_group in on_stack:
+                errors.error(
+                    CyclicDependencyGroup(requested_group, stack[-1], include_group)
+                )
+            elif include_group not in visited:
+                visited.add(include_group)
+                stack.append(include_group)
+                on_stack.add(include_group)
+                pending.append(iter(self._parse_group(include_group, errors)))
 
     def _resolve(self, group: str) -> tuple[Requirement, ...]:
         """
         Resolve a group which ``_validate`` accepted, using the cache.
 
+        Included groups are resolved before the groups that include them, using
+        an explicit stack rather than recursion.
+
         :param group: The normalized name of the group to resolve.
         """
-        if group not in self._resolve_cache:
-            resolved: list[Requirement] = []
-            for item in self._parsed_groups[group]:
-                if isinstance(item, Requirement):
-                    resolved.append(item)
-                else:
-                    resolved.extend(self._resolve(_normalize_name(item.include_group)))
-            self._resolve_cache[group] = tuple(resolved)
+        pending = [group]
+        while pending:
+            current = pending[-1]
+            if current in self._resolve_cache:
+                pending.pop()
+                continue
+            unresolved = []
+            for item in self._parsed_groups[current]:
+                if isinstance(item, DependencyGroupInclude):
+                    include_group = _normalize_name(item.include_group)
+                    if include_group not in self._resolve_cache:
+                        unresolved.append(include_group)
+            if unresolved:
+                # ``_validate`` rejected cycles, so this terminates.
+                pending.extend(reversed(unresolved))
+                continue
+            self._resolve_cache[current] = self._resolve_group(current)
+            pending.pop()
         return self._resolve_cache[group]
+
+    def _resolve_group(self, group: str) -> tuple[Requirement, ...]:
+        """
+        Flatten one group whose included groups are already in the cache.
+
+        :param group: The normalized name of the group to flatten.
+        """
+        resolved: list[Requirement] = []
+        for item in self._parsed_groups[group]:
+            if isinstance(item, Requirement):
+                resolved.append(item)
+            else:
+                resolved.extend(
+                    self._resolve_cache[_normalize_name(item.include_group)]
+                )
+        return tuple(resolved)
 
     def _parse_group(
         self, group: str, errors: _ErrorCollector
