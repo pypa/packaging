@@ -4,7 +4,19 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
-No unreleased changes.
+Features:
+
+* Add :func:`~packaging.tags.tvos_platforms`,
+  :func:`~packaging.tags.watchos_platforms` and
+  :func:`~packaging.tags.visionos_platforms`, and use them in
+  :func:`~packaging.tags.platform_tags` on tvOS, watchOS and visionOS.
+  (:pull:`1611`)
+
+Behavior adaptations:
+
+* :func:`~packaging.tags.ios_platforms` no longer yields tags for iOS 19
+  through 25. Apple renumbered iOS from 18 to 26, so those versions never
+  existed. (:pull:`1611`)
 
 26.4 - 2026-11-23
 ~~~~~~~~~~~~~~~~~
