@@ -32,7 +32,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         name: Install Python
         with:
-          python-version: "3.10"
+          python-version: |
+            3.10
+            3.14
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         name: Setup uv
@@ -41,6 +43,9 @@ jobs:
 
       - name: Run `nox -s lint`
         run: pipx run nox -s lint -- --show-diff-on-failure
+
+      - name: Check dependency lock
+        run: pipx run nox -s locks -- --locked
 
   build:
     name: Build sdist and wheel

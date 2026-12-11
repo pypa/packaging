@@ -87,12 +87,16 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         name: Setup uv
         with:
+          activate-environment: true
           cache-suffix: ${{ github.job }}
-
-      - name: Run tests
-        run: uv run --python python3 python -m pytest
         env:
           UV_PYTHON_PREFERENCE: only-system
+
+      - name: Run tests
+        run: |
+          uv pip install -r pylock.dev.toml --group test
+          uv pip install --no-deps --no-build-isolation -e .
+          python -m pytest
 
   property-tests:
     name: Property tests

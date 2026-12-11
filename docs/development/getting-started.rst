@@ -1,9 +1,27 @@
 Getting started
 ===============
 
-Working on packaging requires the installation of a small number of
-development dependencies. To see what dependencies are required to
-run the tests manually, please look at the ``noxfile.py`` file.
+Install Nox in an activated virtual environment:
+
+.. code-block:: console
+
+    $ python -m pip install nox
+    $ nox -s tests
+
+The test, documentation and lint sessions install their groups from
+``pylock.dev.toml`` by default. Set ``PACKAGING_NOX_USE_LOCK=0`` to resolve
+these groups from ``pyproject.toml``. Use ``-N`` to recreate the session
+environment when switching between modes.
+
+To run development tools directly, install the ``dev`` group:
+
+.. code-block:: console
+
+    $ uv pip install -r pylock.dev.toml --group dev
+    $ uv pip install --no-deps --no-build-isolation -e .
+
+Pip 26.3 or newer can install the same selection with
+``python -m pip install --group pylock.dev.toml:dev``.
 
 Running tests
 ~~~~~~~~~~~~~
@@ -91,6 +109,12 @@ Use `nox`_ to build the documentation. For example:
 
 The HTML documentation index can now be found at
 ``docs/_build/html/index.html``.
+
+Updating dependencies
+~~~~~~~~~~~~~~~~~~~~~
+
+Refresh the development lock with ``nox -s locks -- --upgrade``. Use
+``nox -s locks -- --locked`` to check the committed file.
 
 .. _`pytest`: https://pypi.org/project/pytest/
 .. _`nox`: https://pypi.org/project/nox/
