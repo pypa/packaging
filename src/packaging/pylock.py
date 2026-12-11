@@ -716,10 +716,6 @@ class Pylock:
                 f"{', '.join(sorted(unknown_dependency_groups))}"
             )
 
-        compatible_tags_selector = create_compatible_tags_selector(
-            tags if tags is not None else sys_tags()
-        )
-
         # #. Gather the extras and dependency groups to install and set ``extras`` and
         #    ``dependency_groups`` for marker evaluation, respectively.
         #
@@ -820,6 +816,7 @@ class Pylock:
             selected_packages_by_name[package.name] = (package_index, package)
 
         # #. For each package to be installed:
+        compatible_tags_selector = None
         for package_index, package in selected_packages_by_name.values():
             # - If :ref:`pylock-packages-vcs` is set:
             if package.vcs is not None:
@@ -844,6 +841,10 @@ class Pylock:
 
             # - Else if there are entries for :ref:`pylock-packages-wheels`:
             elif package.wheels:
+                if compatible_tags_selector is None:
+                    compatible_tags_selector = create_compatible_tags_selector(
+                        tags if tags is not None else sys_tags()
+                    )
                 # #. Look for the appropriate wheel file based on
                 #    :ref:`pylock-packages-wheels-name`; if one is not found then move
                 #    on to :ref:`pylock-packages-sdist` or an error MUST be raised about
