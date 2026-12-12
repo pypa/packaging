@@ -816,6 +816,18 @@ class _Validator(Generic[_T_co]):
 
     _process_import_namespaces = _process_import_names
 
+    def _process_project_urls(self, value: dict[str, str]) -> dict[str, str]:
+        for label, url in value.items():
+            if not label:
+                raise self._invalid_metadata(
+                    f"{self.raw_name!r} has an empty label for URL {url!r}"
+                )
+            if not url:
+                raise self._invalid_metadata(
+                    f"{self.raw_name!r} has an empty URL for label {label!r}"
+                )
+        return value
+
 
 class Metadata:
     """Representation of distribution metadata.

@@ -17,6 +17,8 @@ Behavior adaptations:
 * :func:`~packaging.tags.ios_platforms` no longer yields tags for iOS 19
   through 25. Apple renumbered iOS from 18 to 26, so those versions never
   existed. (:pull:`1611`)
+* Reject ``Project-URL`` metadata with an empty label or empty URL when
+  validating, instead of fabricating a label/URL pair. (:issue:`1467`)
 
 26.4 - 2026-11-23
 ~~~~~~~~~~~~~~~~~

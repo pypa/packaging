@@ -119,6 +119,26 @@ class TestRawMetadata:
         assert "project-url" in unparsed
         assert unparsed["project-url"] == ["A, B", "A, C"]
 
+    @pytest.mark.parametrize(
+        "project_url",
+        [
+            "just-a-url",
+            "Docs, ",
+            ", https://example.com",
+        ],
+    )
+    def test_invalid_project_urls_rejected(self, project_url: str) -> None:
+        header = (
+            "Metadata-Version: 2.4\nName: x\nVersion: 1\n"
+            f"Project-URL: {project_url}\n"
+        )
+        with pytest.raises(ExceptionGroup) as exc_info:
+            metadata.Metadata.from_email(header)
+
+        exceptions = _invalid_metadata_exceptions(exc_info.value.exceptions)
+        assert len(exceptions) == 1
+        assert exceptions[0].field == "project-url"
+
     def test_str_input(self) -> None:
         name = "Tarek Ziadé"
         header = f"author: {name}"
