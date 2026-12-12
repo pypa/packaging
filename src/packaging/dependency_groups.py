@@ -5,12 +5,14 @@ from __future__ import annotations
 
 __lazy_modules__ = {
     "collections.abc",
+    "itertools",
     f"{__spec__.parent}.errors",
     f"{__spec__.parent}.requirements",
 }
 
 import re
 from collections.abc import Mapping, Sequence
+from itertools import pairwise
 
 from .errors import _ErrorCollector
 from .requirements import InvalidRequirement, Requirement
@@ -49,23 +51,36 @@ class CyclicDependencyGroup(ValueError):
     .. versionadded:: 26.1
     """
 
-    def __init__(self, requested_group: str, group: str, include_group: str) -> None:
+    def __init__(
+        self,
+        requested_group: str,
+        group: str,
+        include_group: str,
+        via: tuple[str, ...] = (),
+    ) -> None:
         self.requested_group = requested_group
         self.group = group
         self.include_group = include_group
+        self._via = via
 
         if include_group == group:
             reason = f"{group} includes itself"
         else:
-            reason = f"{include_group} -> {group}, {group} -> {include_group}"
+            cycle = (include_group, *via, group, include_group)
+            reason = ", ".join(f"{src} -> {dst}" for src, dst in pairwise(cycle))
         super().__init__(
             "Cyclic dependency group include while resolving "
             f"{requested_group}: {reason}"
         )
 
     # Support pickling; ``args`` does not match ``__init__``'s signature.
-    def __reduce__(self) -> tuple[type[CyclicDependencyGroup], tuple[str, str, str]]:
-        return (self.__class__, (self.requested_group, self.group, self.include_group))
+    def __reduce__(
+        self,
+    ) -> tuple[type[CyclicDependencyGroup], tuple[str, str, str, tuple[str, ...]]]:
+        return (
+            self.__class__,
+            (self.requested_group, self.group, self.include_group, self._via),
+        )
 
 
 # in the PEP 735 spec, the tables in dependency group lists were described as
@@ -193,7 +208,12 @@ class DependencyGroupResolver:
                 include_group = _normalize_name(item.include_group)
                 if include_group in stack:
                     errors.error(
-                        CyclicDependencyGroup(requested_group, group, include_group)
+                        CyclicDependencyGroup(
+                            requested_group,
+                            group,
+                            include_group,
+                            tuple(stack[stack.index(include_group) + 1 : -1]),
+                        )
                     )
                 elif include_group not in visited:
                     self._validate(
