@@ -10,7 +10,7 @@ __lazy_modules__ = {
 }
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 
 from .errors import _ErrorCollector
 from .requirements import InvalidRequirement, Requirement
@@ -186,20 +186,34 @@ class DependencyGroupResolver:
         :param visited: The groups which were already validated in this call.
         :param errors: An error collector in active use.
         """
+        # Walk the include graph with an explicit stack of iterators rather
+        # than recursing, so a long include chain cannot exhaust the
+        # interpreter's recursion limit. ``stack`` is the current include
+        # path, mirroring the call stack of a recursive walk, and errors are
+        # recorded in the same depth-first order.
         visited.add(group)
         stack.append(group)
-        for item in self._parse_group(group, errors):
+        on_stack = set(stack)
+        iterators: list[Iterator[Requirement | DependencyGroupInclude]] = [
+            iter(self._parse_group(group, errors))
+        ]
+        while iterators:
+            item = next(iterators[-1], None)
+            if item is None:
+                iterators.pop()
+                on_stack.discard(stack.pop())
+                continue
             if isinstance(item, DependencyGroupInclude):
                 include_group = _normalize_name(item.include_group)
-                if include_group in stack:
+                if include_group in on_stack:
                     errors.error(
-                        CyclicDependencyGroup(requested_group, group, include_group)
+                        CyclicDependencyGroup(requested_group, stack[-1], include_group)
                     )
                 elif include_group not in visited:
-                    self._validate(
-                        include_group, requested_group, stack, visited, errors
-                    )
-        stack.pop()
+                    visited.add(include_group)
+                    stack.append(include_group)
+                    on_stack.add(include_group)
+                    iterators.append(iter(self._parse_group(include_group, errors)))
 
     def _resolve(self, group: str) -> tuple[Requirement, ...]:
         """
@@ -207,14 +221,43 @@ class DependencyGroupResolver:
 
         :param group: The normalized name of the group to resolve.
         """
-        if group not in self._resolve_cache:
-            resolved: list[Requirement] = []
-            for item in self._parsed_groups[group]:
-                if isinstance(item, Requirement):
-                    resolved.append(item)
+        if group in self._resolve_cache:
+            return self._resolve_cache[group]
+
+        # Resolve with an explicit stack rather than recursing, so a long
+        # include chain cannot exhaust the interpreter's recursion limit.
+        # Each frame collects one group's requirements in order, extending
+        # from the cache as included groups finish.
+        frames: list[
+            tuple[
+                str, Iterator[Requirement | DependencyGroupInclude], list[Requirement]
+            ]
+        ] = [(group, iter(self._parsed_groups[group]), [])]
+        while frames:
+            current, items, resolved = frames[-1]
+            item = next(items, None)
+            if item is None:
+                frames.pop()
+                finished = tuple(resolved)
+                self._resolve_cache[current] = finished
+                if frames:
+                    frames[-1][2].extend(finished)
+                continue
+            if isinstance(item, Requirement):
+                resolved.append(item)
+            else:
+                include_group = _normalize_name(item.include_group)
+                cached = self._resolve_cache.get(include_group)
+                if cached is not None:
+                    resolved.extend(cached)
                 else:
-                    resolved.extend(self._resolve(_normalize_name(item.include_group)))
-            self._resolve_cache[group] = tuple(resolved)
+                    frames.append(
+                        (
+                            include_group,
+                            iter(self._parsed_groups[include_group]),
+                            [],
+                        )
+                    )
         return self._resolve_cache[group]
 
     def _parse_group(

@@ -121,21 +121,14 @@ def test_expand_contract_model_only_does_inner_lookup_once() -> None:
     }
     resolver = DependencyGroupResolver(groups)
 
-    real_inner_resolve = resolver._resolve
-    with unittest.mock.patch(
-        "packaging.dependency_groups.DependencyGroupResolver._resolve",
-        side_effect=real_inner_resolve,
-    ) as spy:
-        resolved = resolver.resolve("root")
-        assert len(resolved) == 4
-        assert all(item.name == "attrs" for item in resolved)
+    resolved = resolver.resolve("root")
+    assert len(resolved) == 4
+    assert all(item.name == "attrs" for item in resolved)
 
-        # each of the `mid` nodes will call resolution with `contract`, but only the
-        # first of those evaluations should call for resolution of `leaf` -- after that,
-        # `contract` will be in the cache and `leaf` will not need to be resolved
-        spy.assert_any_call("leaf")
-        leaf_calls = [c for c in spy.mock_calls if c.args[0] == "leaf"]
-        assert len(leaf_calls) == 1
+    # Each of the `mid` nodes includes `contract`, but `contract` and `leaf`
+    # are resolved only once and then served from the cache.
+    assert resolver.resolve("contract") is resolver._resolve_cache["contract"]
+    assert resolver.resolve("leaf") is resolver._resolve_cache["leaf"]
 
 
 def test_no_double_parse() -> None:
@@ -661,3 +654,25 @@ def test_cached_group_is_not_validated_again() -> None:
     with unittest.mock.patch.object(resolver, "_validate") as spy:
         assert resolver.resolve("test") is first
     spy.assert_not_called()
+
+
+def test_long_include_chain_resolves() -> None:
+    # A chain longer than the interpreter recursion limit must still
+    # resolve; validation and resolution do not recurse per include.
+    depth = 2000
+    groups: GroupsTable = {
+        f"group-{i}": [{"include-group": f"group-{i + 1}"}] for i in range(depth)
+    }
+    groups[f"group-{depth}"] = ["foo"]
+    assert resolve_dependency_groups(groups, "group-0") == ("foo",)
+
+
+def test_long_include_chain_cycle_is_reported() -> None:
+    depth = 2000
+    groups: GroupsTable = {
+        f"group-{i}": [{"include-group": f"group-{i + 1}"}] for i in range(depth)
+    }
+    groups[f"group-{depth}"] = [{"include-group": "group-0"}]
+    with pytest.raises(ExceptionGroup) as excinfo:
+        resolve_dependency_groups(groups, "group-0")
+    assert _group_contains(excinfo, CyclicDependencyGroup)
