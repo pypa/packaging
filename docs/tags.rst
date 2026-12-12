@@ -13,22 +13,34 @@ Usage
 
 .. doctest::
 
-    >>> from packaging.tags import Tag, sys_tags
+    >>> from packaging.tags import Tag, create_compatible_tags_selector, sys_tags
     >>> import sys
     >>> looking_for = Tag("py{major}".format(major=sys.version_info.major), "none", "any")
     >>> supported_tags = list(sys_tags())
     >>> looking_for in supported_tags
     True
-    >>> really_old = Tag("py1", "none", "any")
-    >>> wheels = {really_old, looking_for}
-    >>> best_wheel = None
-    >>> for supported_tag in supported_tags:
-    ...     for wheel_tag in wheels:
-    ...         if supported_tag == wheel_tag:
-    ...             best_wheel = wheel_tag
-    ...             break
-    >>> best_wheel == looking_for
-    True
+
+To choose between wheels, rank each one by the most preferred supported tag
+that it has. :func:`create_compatible_tags_selector` does this: it drops
+wheels that no supported tag matches, puts the best match first, and reads
+compressed tag sets such as ``py2.py3``.
+
+.. doctest::
+
+    >>> from packaging.utils import parse_wheel_filename
+    >>> preferred_first = [
+    ...     Tag("cp312", "cp312", "manylinux_2_17_x86_64"),
+    ...     Tag("py3", "none", "any"),
+    ... ]
+    >>> selector = create_compatible_tags_selector(preferred_first)
+    >>> filenames = [
+    ...     "foo-1.0-py2.py3-none-any.whl",
+    ...     "foo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+    ...     "foo-1.0-cp311-cp311-win_amd64.whl",
+    ... ]
+    >>> wheels = [(name, parse_wheel_filename(name)[-1]) for name in filenames]
+    >>> list(selector(wheels))
+    ['foo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl', 'foo-1.0-py2.py3-none-any.whl']
 
 Reference
 ---------
