@@ -1242,7 +1242,9 @@ class SpecifierSet(BaseSpecifier):
             # Unparsable string cannot satisfy any standard spec.
             return True
 
-        return not all(s.contains(candidate) for s in standard)
+        # Pre-release policy is enforced at the SpecifierSet level above, so
+        # ignore per-specifier prereleases=False overrides (matching filter()).
+        return not all(s.contains(candidate, prereleases=True) for s in standard)
 
     def to_range(self) -> ranges.VersionRange:
         """Return the :class:`~packaging.ranges.VersionRange` this set accepts.

@@ -3266,6 +3266,73 @@ class TestIsUnsatisfiable:
         result = bool(next(iter(ss.filter(_SAMPLE_VERSIONS)), None))
         assert result, f"Expected filter to match at least one version for {spec_str!r}"
 
+    @pytest.mark.parametrize(
+        ("arb_spec", "std_spec", "arb_prereleases", "set_prereleases"),
+        [
+            ("===1.5a1", ">=1.0", None, None),
+            ("===1.5a1", ">=1.0", None, True),
+            ("===1.5a1", ">=1.0", False, None),
+            ("===1.5.dev0", ">=1.0", None, None),
+            ("===1.5a1.post0", ">=1.0", None, None),
+            ("===1.5a1", "==1.5.*", None, None),
+            ("===1.5a1", "!=1.0", None, None),
+            ("===1.5A1", ">=1.0", None, None),
+        ],
+    )
+    def test_arbitrary_prerelease_with_standard_spec_prereleases_false(
+        self,
+        arb_spec: str,
+        std_spec: str,
+        arb_prereleases: bool | None,
+        set_prereleases: bool | None,
+    ) -> None:
+        """Per-spec prereleases=False must not break === unsatisfiability."""
+        ss = SpecifierSet(
+            [
+                Specifier(arb_spec, prereleases=arb_prereleases),
+                Specifier(std_spec, prereleases=False),
+            ],
+            prereleases=set_prereleases,
+        )
+        candidate = arb_spec.removeprefix("===")
+        assert not ss.is_unsatisfiable()
+        assert not ss.to_range().is_empty
+        assert ss.contains(candidate)
+        assert list(ss.filter([candidate])) == [candidate]
+
+    def test_arbitrary_prerelease_and_with_standard_spec_prereleases_false(
+        self,
+    ) -> None:
+        """Combining === and a prereleases=False standard spec stays satisfiable."""
+        combined = SpecifierSet("===1.5a1") & SpecifierSet(
+            [Specifier(">=1.0", prereleases=False)]
+        )
+        assert not combined.is_unsatisfiable()
+        assert not combined.to_range().is_empty
+        assert combined.contains("1.5a1")
+
+    @pytest.mark.parametrize(
+        ("std_spec", "set_prereleases"),
+        [
+            (">=1.0", False),
+            (">=2.0", None),
+        ],
+    )
+    def test_arbitrary_prerelease_still_unsatisfiable_when_excluded(
+        self,
+        std_spec: str,
+        set_prereleases: bool | None,
+    ) -> None:
+        """Set-level prereleases=False or disjoint bounds remain unsatisfiable."""
+        ss = SpecifierSet(
+            [Specifier("===1.5a1"), Specifier(std_spec, prereleases=False)],
+            prereleases=set_prereleases,
+        )
+        assert ss.is_unsatisfiable()
+        assert ss.to_range().is_empty
+        assert not ss.contains("1.5a1")
+        assert list(ss.filter(["1.5a1"])) == []
+
     def test_and_preserves_unsatisfiable(self) -> None:
         combined = SpecifierSet(">=2.0") & SpecifierSet("<1.0")
         assert combined.is_unsatisfiable()
