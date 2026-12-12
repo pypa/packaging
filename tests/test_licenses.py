@@ -164,6 +164,25 @@ def test_licenseref_rejects_kelvin_sign(license_expression: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "license_expression",
+    [
+        # License and exception identifiers containing a "k" must not be
+        # matched by spelling that "k" with the Kelvin sign.
+        "chec\u212amk",
+        "MIT AND chec\u212amk",
+        "GPL-2.0 WITH \u212aiCad-libraries-exception",
+        "MIT AND (Apache-2.0 OR chec\u212amk)",
+    ],
+)
+def test_license_and_exception_reject_kelvin_sign(
+    license_expression: str,
+) -> None:
+    # The Kelvin sign becomes ASCII k when lowercased, but is not an SPDX ALPHA.
+    with pytest.raises(InvalidLicenseExpression, match="non-ASCII"):
+        canonicalize_license_expression(license_expression)
+
+
+@pytest.mark.parametrize(
     ("license_expression", "expected"),
     [
         ("lIcEnSeReF-Kustom.123-aB", "LicenseRef-Kustom.123-aB"),
