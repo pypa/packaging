@@ -93,6 +93,19 @@ comparison raises :exc:`ValueError`. Sets containing ``===`` specifiers are
 rejected; call :meth:`~packaging.specifiers.SpecifierSet.to_range` on both
 sides for those.
 
+Arbitrary equality in dependencies
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When using ``===`` in a dependency requirement, keep its value to the
+characters allowed by the `dependency specifier grammar`_: ASCII letters,
+digits, and ``-``, ``_``, ``.``, ``*``, ``+``, and ``!``. A value accepted by
+:class:`~packaging.specifiers.Specifier` on its own may fail to parse in a
+:class:`~packaging.specifiers.SpecifierSet` or
+:class:`~packaging.requirements.Requirement`. For example, a comma separates
+specifiers in a set.
+
+.. _dependency specifier grammar: https://packaging.python.org/en/latest/specifications/dependency-specifiers/#complete-grammar
+
 
 Reference
 ---------
