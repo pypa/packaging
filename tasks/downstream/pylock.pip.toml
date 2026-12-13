@@ -25,31 +25,31 @@ sha256 = "b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96"
 
 [[packages]]
 name = "coverage"
-version = "7.17.5"
+version = "7.18.0"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "coverage-7.17.5-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
-upload-time = 2026-11-23T13:53:41.371022+00:00
-url = "https://files.pythonhosted.org/packages/df/6f/8343e92c0c3c51270f7ed15bb0875e04037caaa2bc415a1ab02a1662da63/coverage-7.17.5-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
-size = 265069
+name = "coverage-7.18.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+upload-time = 2026-11-29T20:35:24.448229+00:00
+url = "https://files.pythonhosted.org/packages/78/16/07c10091a730c23358d837452f64766c7927dce346efe6460fbc3c219235/coverage-7.18.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+size = 266155
 
 [packages.wheels.hashes]
-sha256 = "bf704353a9da00a67bc5965ba46dee91ee472a54369ebc267eeaacfe85ebc0db"
+sha256 = "425f0b8fa746ecaf110ed3f831295feaf67d6ee539b9887d17c07504d0d464e8"
 
 [[packages.wheels]]
-name = "coverage-7.17.5-py3-none-any.whl"
-upload-time = 2026-11-23T13:54:56.763940+00:00
-url = "https://files.pythonhosted.org/packages/6e/df/233499b340a1ddbd177ef662e3f98d20989b4ebe76e0ab676afc4541a400/coverage-7.17.5-py3-none-any.whl"
-size = 221196
+name = "coverage-7.18.0-py3-none-any.whl"
+upload-time = 2026-11-29T20:36:42.892952+00:00
+url = "https://files.pythonhosted.org/packages/17/f6/f3064179ce394e3013e95d0c04b9c479893b0ae59cba2a3da35e82618065/coverage-7.18.0-py3-none-any.whl"
+size = 222287
 
 [packages.wheels.hashes]
-sha256 = "6365cc9f34508faeaaf59ff82b45f6bbda0c823c731039edabc2bd8e774879a7"
+sha256 = "b4f867fe47373534b6caed43cbe3882a0f14766aa272e448a1cfc78595538185"
 
 [[packages]]
 name = "cryptography"
-version = "50.0.2"
+version = "51.0.1"
 requires-python = "!=3.9.0,!=3.9.1,>=3.9"
 dependencies = [
     { name = "cffi" },
@@ -57,58 +57,58 @@ dependencies = [
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
-upload-time = 2026-09-30T14:43:49.010540+00:00
-url = "https://files.pythonhosted.org/packages/21/69/64cef1f702bf6657e0cc186ed1a2891d50d29fb41586b254e1c07adea261/cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
-size = 4719841
+name = "cryptography-51.0.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+upload-time = 2026-12-04T04:08:52.998193+00:00
+url = "https://files.pythonhosted.org/packages/58/f5/f32332f6ed7c4938c234a69c8a67bb6392fc9923374a7ebc05a405f96d4b/cryptography-51.0.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+size = 4884956
 
 [packages.wheels.hashes]
-sha256 = "630ebfea3bf689d075f82316324ff7433dc447fe6bc1bfc76524b74b4a9567d2"
+sha256 = "aed7bd2c5880af4e8dca50e56433c2f796a024fd6320f6eec904e228fccecae9"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp311-abi3-manylinux_2_28_x86_64.whl"
-upload-time = 2026-09-30T14:43:55.272150+00:00
-url = "https://files.pythonhosted.org/packages/1a/f1/b474e930c4d910328780e3940da76f5aa5cbc48ce1fc14e44d239d9ea9db/cryptography-50.0.2-cp311-abi3-manylinux_2_28_x86_64.whl"
-size = 4753050
+name = "cryptography-51.0.1-cp311-abi3-manylinux_2_28_x86_64.whl"
+upload-time = 2026-12-04T04:08:59.755170+00:00
+url = "https://files.pythonhosted.org/packages/80/8f/a699c0a3342b6768ea37952b741634fc60bf541ded9da81ab92daba1f41a/cryptography-51.0.1-cp311-abi3-manylinux_2_28_x86_64.whl"
+size = 4923092
 
 [packages.wheels.hashes]
-sha256 = "4061c0079120205fb760c58acab6443e217307dcf05e3702cf970e0689972856"
+sha256 = "da039a0be9bf0d9f45d9993dc73335791f254049fb0acedf83b8af86d6dd99d4"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl"
-upload-time = 2026-09-30T14:44:04.545137+00:00
-url = "https://files.pythonhosted.org/packages/d3/69/2c833a049475e0a3444e94c7d0aca0aa51d166374a449b09e92ac98138de/cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl"
-size = 4752576
+name = "cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl"
+upload-time = 2026-12-04T04:09:07.299772+00:00
+url = "https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl"
+size = 4922676
 
 [packages.wheels.hashes]
-sha256 = "9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079"
+sha256 = "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
-upload-time = 2026-09-30T15:29:26.807001+00:00
-url = "https://files.pythonhosted.org/packages/bf/f1/1c1f6874e8550cfddd4b688ceb38cefb6ed15ceed224d56f133f3d88c214/cryptography-50.0.2-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
-size = 4749145
+name = "cryptography-51.0.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+upload-time = 2026-12-04T04:10:08.566171+00:00
+url = "https://files.pythonhosted.org/packages/c3/a6/019a2bc65b9d8cf6aea36a6556a4230ccebca8d0e7203e290779ae63ab0d/cryptography-51.0.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+size = 4918988
 
 [packages.wheels.hashes]
-sha256 = "ee247f5c245c9a2fe7c8e2214e295918838e44e00a45a6718451e4004219e767"
+sha256 = "b5490f60ed5d4f30ac82248c09ed32fbf9c6db71d1bf71037063e4bbd7fce94f"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp39-abi3-manylinux_2_28_x86_64.whl"
-upload-time = 2026-09-30T15:29:32.605292+00:00
-url = "https://files.pythonhosted.org/packages/4f/87/ef344a9e616871f2519c22d6afcda79ddd5d35e9592d95eb6e677608d055/cryptography-50.0.2-cp39-abi3-manylinux_2_28_x86_64.whl"
-size = 4781387
+name = "cryptography-51.0.1-cp39-abi3-manylinux_2_28_x86_64.whl"
+upload-time = 2026-12-04T04:10:14.145925+00:00
+url = "https://files.pythonhosted.org/packages/f8/2e/418665987656f48f2cb2085095a7381f53b278f2f1b93061cfdcc92125bf/cryptography-51.0.1-cp39-abi3-manylinux_2_28_x86_64.whl"
+size = 4955939
 
 [packages.wheels.hashes]
-sha256 = "f21e8a22c8605750c7af886bab299a363721264061b4ac0a30efb73cfd58efc5"
+sha256 = "a9ce87e3b7c2c61e1372b350b2456e8944704f816fb1d9c16e884e783bf013e3"
 
 [[packages.wheels]]
-name = "cryptography-50.0.2-cp39-abi3-manylinux_2_34_x86_64.whl"
-upload-time = 2026-09-30T15:29:41.251208+00:00
-url = "https://files.pythonhosted.org/packages/40/cf/6b5c8e2fd9202d98988ab7cb5cc5c991704c4ad55f492ff408e4969f83f1/cryptography-50.0.2-cp39-abi3-manylinux_2_34_x86_64.whl"
-size = 4780973
+name = "cryptography-51.0.1-cp39-abi3-manylinux_2_34_x86_64.whl"
+upload-time = 2026-12-04T04:10:21.570672+00:00
+url = "https://files.pythonhosted.org/packages/4e/41/76689a4d611d6f4cc22b562e020fc2f864d5a7c84d9261a2f0b6396bc2cb/cryptography-51.0.1-cp39-abi3-manylinux_2_34_x86_64.whl"
+size = 4955582
 
 [packages.wheels.hashes]
-sha256 = "1981f1db4630889b9ef7803fadef12b056f428cb6b85c27ba57b774793b6093c"
+sha256 = "0555f595f0c11827b2560d7f426cb8e7f149647fea4c51c459145864aca46d4c"
 
 [[packages]]
 name = "distlib"
@@ -141,18 +141,18 @@ sha256 = "67fba928dd5a544b783f6056f449e5e3931a5c378b128bc18501f7ea79e296ec"
 
 [[packages]]
 name = "filelock"
-version = "4.3.1"
+version = "4.3.3"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "filelock-4.3.1-py3-none-any.whl"
-upload-time = 2026-11-23T18:01:12.261346+00:00
-url = "https://files.pythonhosted.org/packages/53/7b/678c8fbd372ff96375ac0bbdd20b78f20ef8ba6ca5966c49548fa5886557/filelock-4.3.1-py3-none-any.whl"
-size = 244559
+name = "filelock-4.3.3-py3-none-any.whl"
+upload-time = 2026-12-04T18:20:47.249748+00:00
+url = "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl"
+size = 245561
 
 [packages.wheels.hashes]
-sha256 = "79e43df8e9fe509cd83a3899a7c186c8077cbbe4d200a1ed3705c2f3bb6bc487"
+sha256 = "a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3"
 
 [[packages]]
 name = "flit-core"
@@ -264,18 +264,18 @@ sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
 
 [[packages]]
 name = "platformdirs"
-version = "4.14.8"
+version = "4.14.9"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "platformdirs-4.14.8-py3-none-any.whl"
-upload-time = 2026-11-20T08:14:51.306619+00:00
-url = "https://files.pythonhosted.org/packages/5b/be/373cc7341f53bfd3acba3e5db62433fd960a45fcf73ad64a5f4d27e74910/platformdirs-4.14.8-py3-none-any.whl"
-size = 94267
+name = "platformdirs-4.14.9-py3-none-any.whl"
+upload-time = 2026-11-27T20:53:43.511716+00:00
+url = "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl"
+size = 94272
 
 [packages.wheels.hashes]
-sha256 = "1e34af590de4d978631b751eb2202f2fee4497537a17c1720b12fcf57b331392"
+sha256 = "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea"
 
 [[packages]]
 name = "pluggy"
@@ -451,7 +451,7 @@ sha256 = "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c"
 
 [[packages]]
 name = "python-discovery"
-version = "1.9.7"
+version = "1.9.10"
 requires-python = ">=3.9"
 dependencies = [
     { name = "filelock" },
@@ -459,13 +459,13 @@ dependencies = [
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "python_discovery-1.9.7-py3-none-any.whl"
-upload-time = 2026-11-23T18:24:39.415242+00:00
-url = "https://files.pythonhosted.org/packages/6c/47/d4852249f59b263ff1bc66456c6ca13dfd5d67900ce72c0418389b33db5d/python_discovery-1.9.7-py3-none-any.whl"
-size = 99275
+name = "python_discovery-1.9.10-py3-none-any.whl"
+upload-time = 2026-12-04T15:44:01.173986+00:00
+url = "https://files.pythonhosted.org/packages/e7/2d/2ad82a254f697b28910aa18f461ad417c900e49d66c057b8cc8fcc72746c/python_discovery-1.9.10-py3-none-any.whl"
+size = 100527
 
 [packages.wheels.hashes]
-sha256 = "3add4a4dfc794f8e4a8c0fa0d9d6563172196d68709071a627e89fc36af39177"
+sha256 = "c58a4bdba347a890db32a2d715025aa7445436dddd117614f1199de00a3d04b9"
 
 [[packages]]
 name = "scripttest"
@@ -529,8 +529,8 @@ sha256 = "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"
 
 [[packages]]
 name = "virtualenv"
-version = "21.15.13"
-requires-python = ">=3.9"
+version = "21.16.0"
+requires-python = ">=3.10"
 dependencies = [
     { name = "distlib" },
     { name = "filelock" },
@@ -541,13 +541,13 @@ dependencies = [
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "virtualenv-21.15.13-py3-none-any.whl"
-upload-time = 2026-11-23T19:54:05.968695+00:00
-url = "https://files.pythonhosted.org/packages/0f/d8/bc11d9ca589a030f9af2dd99f8329e250a9072d0e1d7dcaa4c291ed468ea/virtualenv-21.15.13-py3-none-any.whl"
-size = 5750972
+name = "virtualenv-21.16.0-py3-none-any.whl"
+upload-time = 2026-12-05T04:35:34.370827+00:00
+url = "https://files.pythonhosted.org/packages/54/9e/8fdc6e0fcd22b79a51f527651db33235c377fb0e56f7f0c465da57aca472/virtualenv-21.16.0-py3-none-any.whl"
+size = 3010829
 
 [packages.wheels.hashes]
-sha256 = "2744de3b2ba59027ed7eb87c773d4907f56287f4db23b459e8172dcdb41c208d"
+sha256 = "99bff8fa0105f9a18ce53d2e5e64c9c5a9014c085df3789634f794e347677623"
 
 [[packages]]
 name = "werkzeug"
@@ -568,14 +568,16 @@ size = 228700
 sha256 = "6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab"
 
 [tool.nab]
-nab-version = "0.0.32"
-created-at = 2026-12-02T16:56:50.850933+00:00
+nab-version = "0.0.33"
+created-at = 2026-12-13T01:41:29.800624+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.pip.toml",
+    "--lock-policy",
+    "resolve",
     "--plan",
     "pip",
     "--upgrade",
@@ -586,6 +588,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "e97609bdc8634b316d5aae08dab11ef753229472b74bc4624f439339e663eb27"
-selection-inputs-sha256 = "23b9ff567701df27b5d38db33efc9afd454c8a62383236abbc2aa8168bc62596"
-contents-sha256 = "d876f82b45e2b2c642a30c6cba86460dc6f0ef16c9641432cd50298452632b19"
+all-inputs-sha256 = "af9f149ddeb36e06a7848b31a13922acc83237ff08c2c6f1fe31a727eb538d07"
+selection-inputs-sha256 = "0700b6d750a2f518f58a0dc803cbe530e7c44c8d817839b7e4172aab91eb723e"
+contents-sha256 = "816c4fc64d3651499a4514d057f672f9605e5dc70d46e3d50cc72c9a959ad2bc"

@@ -318,13 +318,14 @@ def download_project(source_name: str) -> bytes:
         raise TypeError("expected source archive bytes")
     if hashlib.sha256(data).hexdigest() != source["sha256"]:
         raise ValueError("downstream archive differs from its pinned dependency input")
+
     return data
 
 
 def _editable_sources(name: str) -> list[str]:
     """Read the editable projects and extras selected from the pinned source."""
     selection = DOWNSTREAM_CONFIG["plans"][name]["inputs"][name]
-    result = []
+    result: list[str] = []
     for item in selection.get("projects", [selection]):
         extras = item.get("extras", [])
         suffix = "[" + ",".join(extras) + "]" if extras else ""
@@ -366,7 +367,7 @@ def _install_downstream(session: nox.Session, project: str, cfg: Project) -> Non
     session.install(
         "--no-deps",
         "--no-build-isolation",
-        *_editable_sources(project.replace("_", "-")),
+        *_editable_sources(project),
         env=cfg.install_env,
     )
     if cfg.uninstall_after_build:
@@ -406,7 +407,7 @@ def downstream(session: nox.Session, project: str) -> None:
         if cfg.extra_env is not None:
             test_env |= cfg.extra_env
 
-        _install_downstream(session, project, cfg)
+        _install_downstream(session, name, cfg)
         for repl_dir in cfg.swap:
             # Relative imports keep the replacement self-contained when vendored.
             shutil.rmtree(repl_dir)

@@ -142,12 +142,10 @@ that suite, for example:
 Nox installs the dependencies from the suite's lock, then installs and tests
 the pinned source. Downstream locks cover CPython 3.14 on Linux x86-64.
 
-Build and deployment tools use the separate
-``pylock.build.toml``. Its requirements come from the ``build`` group and
-``build-system.requires`` in ``pyproject.toml``; ``tool.nab.plans.build``
-selects its single Python 3.14 Linux environment and requires wheels for every package.
-Builds use the installed backend
-without creating an additional build environment.
+The build and release jobs use ``pylock.build.toml`` on Linux with Python 3.14.
+The ``build`` plan locks wheels for the ``build`` group and
+``build-system.requires``. The jobs use the installed backend without build
+isolation.
 
 .. _`pytest`: https://pypi.org/project/pytest/
 .. _`nox`: https://pypi.org/project/nox/

@@ -70,7 +70,7 @@ lint = [
   { include-group = "editable-build" },
 ]
 build = ["build", "twine"]
-locks = ["nab==0.0.32"]
+locks = ["nab==0.0.33"]
 pickle-21-0 = [
   "packaging==21.0",
   { include-group = "editable-build" },
@@ -329,8 +329,8 @@ flake8-unused-arguments.ignore-variadic-names = true
 [tool.nab]
 dist-policy = "sdist-if-needed"
 uploaded-prior-to = "P7D"
-# Newer Python annotations need Sphinx 9.1, which requires Python 3.12.
-constraints = ["sphinx>=9.1; python_version >= '3.12'"]
+# Soup Sieve 3.0.2 and later require Python 3.11.5 or newer.
+constraints = ["soupsieve<3.0.2; python_version == '3.11'"]
 
 [tool.nab.matrix]
 python = ">=3.10,<3.16"

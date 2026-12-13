@@ -132,14 +132,16 @@ size = 411776
 sha256 = "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588"
 
 [tool.nab]
-nab-version = "0.0.32"
-created-at = 2026-12-02T16:56:50.850933+00:00
+nab-version = "0.0.33"
+created-at = 2026-12-13T01:41:29.800624+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.dep-logic.toml",
+    "--lock-policy",
+    "resolve",
     "--plan",
     "dep-logic",
     "--upgrade",
@@ -150,6 +152,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "e5f68624ed53a4c915d88e629848f058390c9291a9c4a1af51340e7b72aa80fe"
-selection-inputs-sha256 = "23d4c1926ef8f91f6911c00120d8eb40b0a2f52bfff5d6fdd304912be59d0b20"
+all-inputs-sha256 = "11d75ae8cb4c636459fe17bc95f20b83488836da88bb8632524de8e0ad30f281"
+selection-inputs-sha256 = "edbe3520b6eb76f4f89b2e47f2e832a953729361e37b2d84b007f777f4ac72f4"
 contents-sha256 = "e43ec4479775031e19ec32d9678eca3337b36ef526a63b49e63fac4ddb72dece"

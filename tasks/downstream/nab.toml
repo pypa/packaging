@@ -6,10 +6,6 @@ dist-policy = "sdist-if-needed"
 python = "3.14"
 platform = "linux_x86_64"
 
-# The pinned PDM release needs this wheel before its cooldown ends.
-[packages."hishel==2.0.0"]
-uploaded-prior-to = "2026-11-05T14:10:40.115929Z"
-
 [input-sources.packaging]
 path = "../.."
 
