@@ -1029,6 +1029,11 @@ def _linux_platforms(is_32bit: bool = _32_BIT_INTERPRETER) -> Iterator[str]:
             arch = "i686"
         elif arch == "aarch64":
             arch = "armv8l"
+    elif arch == "armv8l":
+        # linux32 can change uname while the interpreter still uses the AArch64 ABI.
+        multiarch = _get_config_var("MULTIARCH")
+        if isinstance(multiarch, str) and multiarch.startswith("aarch64-"):
+            arch = "aarch64"
     archs = {"armv8l": ["armv8l", "armv7l"]}.get(arch, [arch])
     for arch in archs:
         yield f"linux_{arch}"

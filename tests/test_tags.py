@@ -1076,6 +1076,28 @@ class TestManylinuxPlatform:
         linux_platform = list(tags._linux_platforms(is_32bit=is_32bit))[: len(expected)]
         assert linux_platform == expected
 
+    @pytest.mark.parametrize(
+        ("is_32bit", "multiarch", "expected"),
+        [
+            (False, "aarch64-linux-gnu", "linux_aarch64"),
+            (False, "aarch64-linux-musl", "linux_aarch64"),
+            (False, None, "linux_armv8l"),
+            (False, "x86_64-linux-gnu", "linux_armv8l"),
+            (True, "arm-linux-gnueabihf", "linux_armv8l"),
+        ],
+    )
+    def test_linux_armv8l_interpreter_architecture(
+        self,
+        is_32bit: bool,
+        multiarch: str | None,
+        expected: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(sysconfig, "get_platform", lambda: "linux-armv8l")
+        config = {"MULTIARCH": multiarch}
+        monkeypatch.setattr(sysconfig, "get_config_var", config.__getitem__)
+        assert next(tags._linux_platforms(is_32bit=is_32bit)) == expected
+
     def test_linux_platforms_manylinux_unsupported(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
