@@ -87,6 +87,12 @@ to the implementation to provide.
 
 .. autofunction:: ios_platforms
 
+.. autofunction:: tvos_platforms
+
+.. autofunction:: watchos_platforms
+
+.. autofunction:: visionos_platforms
+
 .. autofunction:: android_platforms
 
 .. autofunction:: platform_tags

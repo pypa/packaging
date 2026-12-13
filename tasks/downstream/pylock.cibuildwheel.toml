@@ -134,18 +134,18 @@ sha256 = "f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"
 
 [[packages]]
 name = "filelock"
-version = "4.3.1"
+version = "4.3.3"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "filelock-4.3.1-py3-none-any.whl"
-upload-time = 2026-11-23T18:01:12.261346+00:00
-url = "https://files.pythonhosted.org/packages/53/7b/678c8fbd372ff96375ac0bbdd20b78f20ef8ba6ca5966c49548fa5886557/filelock-4.3.1-py3-none-any.whl"
-size = 244559
+name = "filelock-4.3.3-py3-none-any.whl"
+upload-time = 2026-12-04T18:20:47.249748+00:00
+url = "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl"
+size = 245561
 
 [packages.wheels.hashes]
-sha256 = "79e43df8e9fe509cd83a3899a7c186c8077cbbe4d200a1ed3705c2f3bb6bc487"
+sha256 = "a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3"
 
 [[packages]]
 name = "flit-core"
@@ -294,18 +294,18 @@ sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
 
 [[packages]]
 name = "platformdirs"
-version = "4.14.8"
+version = "4.14.9"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "platformdirs-4.14.8-py3-none-any.whl"
-upload-time = 2026-11-20T08:14:51.306619+00:00
-url = "https://files.pythonhosted.org/packages/5b/be/373cc7341f53bfd3acba3e5db62433fd960a45fcf73ad64a5f4d27e74910/platformdirs-4.14.8-py3-none-any.whl"
-size = 94267
+name = "platformdirs-4.14.9-py3-none-any.whl"
+upload-time = 2026-11-27T20:53:43.511716+00:00
+url = "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl"
+size = 94272
 
 [packages.wheels.hashes]
-sha256 = "1e34af590de4d978631b751eb2202f2fee4497537a17c1720b12fcf57b331392"
+sha256 = "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea"
 
 [[packages]]
 name = "pluggy"
@@ -522,14 +522,16 @@ size = 146469
 sha256 = "052118c8efb2b4cfb54485d328915b9e7b44da37c64b0998ca6aa21193dcb601"
 
 [tool.nab]
-nab-version = "0.0.32"
-created-at = 2026-12-02T16:56:50.850933+00:00
+nab-version = "0.0.33"
+created-at = 2026-12-13T01:41:29.800624+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.cibuildwheel.toml",
+    "--lock-policy",
+    "resolve",
     "--plan",
     "cibuildwheel",
     "--upgrade",
@@ -540,6 +542,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "9d8763ac4d715eb2ccbea349ebfb11283b4ad256cdba979ff71662e4b7b24ed5"
-selection-inputs-sha256 = "ac34aaa784ecb720a956102fbda8cc8163e2ca26ff54bb10ddd0d73d7f280427"
-contents-sha256 = "12d4aa5785659c1439e345f2be279f9fabbe83f38728bec65c115de630f955ff"
+all-inputs-sha256 = "92bcc1098582ad77edf4a2ee693b6195867457e9910603118f90c0d76c730663"
+selection-inputs-sha256 = "2b77b17ee6d7a64e20d5e2c28a1756b5e8df2b11080c6f83ac65c070179eada4"
+contents-sha256 = "0707f37902687be63858d8da9b6ec2339804efa9e2e7514dd822f3c2217fefee"

@@ -7,27 +7,27 @@ created-by = "nab"
 
 [[packages]]
 name = "coverage"
-version = "7.17.5"
+version = "7.18.0"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "coverage-7.17.5-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
-upload-time = 2026-11-23T13:53:41.371022+00:00
-url = "https://files.pythonhosted.org/packages/df/6f/8343e92c0c3c51270f7ed15bb0875e04037caaa2bc415a1ab02a1662da63/coverage-7.17.5-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
-size = 265069
+name = "coverage-7.18.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+upload-time = 2026-11-29T20:35:24.448229+00:00
+url = "https://files.pythonhosted.org/packages/78/16/07c10091a730c23358d837452f64766c7927dce346efe6460fbc3c219235/coverage-7.18.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+size = 266155
 
 [packages.wheels.hashes]
-sha256 = "bf704353a9da00a67bc5965ba46dee91ee472a54369ebc267eeaacfe85ebc0db"
+sha256 = "425f0b8fa746ecaf110ed3f831295feaf67d6ee539b9887d17c07504d0d464e8"
 
 [[packages.wheels]]
-name = "coverage-7.17.5-py3-none-any.whl"
-upload-time = 2026-11-23T13:54:56.763940+00:00
-url = "https://files.pythonhosted.org/packages/6e/df/233499b340a1ddbd177ef662e3f98d20989b4ebe76e0ab676afc4541a400/coverage-7.17.5-py3-none-any.whl"
-size = 221196
+name = "coverage-7.18.0-py3-none-any.whl"
+upload-time = 2026-11-29T20:36:42.892952+00:00
+url = "https://files.pythonhosted.org/packages/17/f6/f3064179ce394e3013e95d0c04b9c479893b0ae59cba2a3da35e82618065/coverage-7.18.0-py3-none-any.whl"
+size = 222287
 
 [packages.wheels.hashes]
-sha256 = "6365cc9f34508faeaaf59ff82b45f6bbda0c823c731039edabc2bd8e774879a7"
+sha256 = "b4f867fe47373534b6caed43cbe3882a0f14766aa272e448a1cfc78595538185"
 
 [[packages]]
 name = "flit-core"
@@ -188,14 +188,16 @@ size = 33320
 sha256 = "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
 
 [tool.nab]
-nab-version = "0.0.32"
-created-at = 2026-12-02T16:56:50.850933+00:00
+nab-version = "0.0.33"
+created-at = 2026-12-13T01:41:29.800624+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.packaging-legacy.toml",
+    "--lock-policy",
+    "resolve",
     "--plan",
     "packaging-legacy",
     "--upgrade",
@@ -206,6 +208,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "c81a3b098d5ecb5a6955f713fdc4e6a1b0eee8fbc8c4fa0d78e02894eb8c097c"
-selection-inputs-sha256 = "fbeddb28ca7d56dc5f4ac85ea72711dfa80a0071d9cb020ee8e7ea4a69a4f10b"
-contents-sha256 = "011d3cf3769a8c29e248286c745d8bdba86420b7fad29724bd134583001aee8f"
+all-inputs-sha256 = "0154a6910f31a407e536db2ba63f7360407a22aa5c4e345e72f9eff47e4c054c"
+selection-inputs-sha256 = "f4f2bbef885056a8336d1b919809ba295505675cec1abaf50c539b3a7d1f0ab2"
+contents-sha256 = "47eaca47956e80c6b4edb2d0f85eec20d6099ef070a99f2ac62f77dee1ec19db"
