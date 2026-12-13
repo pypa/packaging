@@ -285,7 +285,8 @@ PROJECTS = {
     "tox": Project(
         "https://github.com/tox-dev/tox/archive/refs/tags/4.67.9.tar.gz",
         # argcomplete is an optional dep that several tests import at collection.
-        install=("-e.", "--group=test", "argcomplete"),
+        # The tox release after 4.68.3 should fix --discover for virtualenv 21.17.4+.
+        install=("-e.", "--group=test", "argcomplete", "virtualenv<21.17.4"),
         install_env={"SETUPTOOLS_SCM_PRETEND_VERSION": "4.67.9"},
         # packaging rejects the test's newline URL before tox's validation runs.
         pytest_args=(
