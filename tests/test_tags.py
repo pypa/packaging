@@ -1632,7 +1632,10 @@ class TestCPythonTags:
         result = list(tags.cpython_tags((3, 16), ["cp316"], ["platform"]))
         assert all(t.abi in ("cp316", "none", "abi3") for t in result)
 
-    @pytest.mark.parametrize("abis", [["cp316t"], ["none", "cp316t"], ["abi3t"]])
+    @pytest.mark.parametrize(
+        "abis",
+        [["cp316t"], ["none", "cp316t"], ["abi3t"], ["CP316T"], ["cp316t", "ABI3"]],
+    )
     def test_no_abi3_in_threaded_interpreter(self, abis: list[str]) -> None:
         result = list(tags.cpython_tags((3, 16), abis, ["platform"]))
         assert all(t.abi in {"cp316t", "none", "abi3t"} for t in result)

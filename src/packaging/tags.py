@@ -456,7 +456,7 @@ def cpython_tags(
 
     if abis is None:
         abis = _cpython_abis(python_version, warn) if len(python_version) > 1 else []
-    abis = list(abis)
+    abis = [abi.lower() for abi in abis]
     threading = _is_threaded_cpython(abis)
     # Stable ABIs and 'none' are explicitly handled later.
     explicit_abis = ("abi3", "abi3t", "none") if threading else ("abi3", "none")
