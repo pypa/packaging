@@ -14,19 +14,13 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Final,
+    TypeAlias,
 )
 
 from .version import InvalidVersion, Version
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
-
-    # Boundary keys sort alongside Version._key. A boundary after all post
-    # releases uses infinity in place of a post-release number.
-    _BoundaryOrderSuffix = tuple[int, int, int, int | float, int, int]
-    _BoundaryOrderKey = tuple[
-        int, tuple[int, ...], _BoundaryOrderSuffix, tuple[tuple[float, str], ...]
-    ]
 
 __all__ = [
     "FULL_RANGE",
@@ -44,6 +38,13 @@ __all__ = [
     "resolve_prereleases",
     "standard_ranges",
     "wildcard_ranges",
+]
+
+# Boundary keys sort alongside Version._key. A boundary after all post
+# releases uses infinity in place of a post-release number.
+_BoundaryOrderSuffix: TypeAlias = tuple[int, int, int, int | float, int, int]
+_BoundaryOrderKey: TypeAlias = tuple[
+    int, tuple[int, ...], _BoundaryOrderSuffix, tuple[tuple[float, str], ...]
 ]
 
 #: The smallest possible PEP 440 version. No valid version is less than this.
@@ -140,8 +141,7 @@ class BoundaryVersion:
         return f"{self.__class__.__name__}({self.version!r}, {self.kind.name})"
 
 
-if TYPE_CHECKING:
-    _VersionOrBoundary = Version | BoundaryVersion | None
+_VersionOrBoundary: TypeAlias = Version | BoundaryVersion | None
 
 
 class _Bound:
@@ -332,9 +332,8 @@ class UpperBound(_Bound):
         return f"<{self.__class__.__name__} {self.version!r}{bracket}>"
 
 
-if TYPE_CHECKING:
-    #: A single contiguous interval as a (lower, upper) bound pair.
-    Interval = tuple[LowerBound, UpperBound]
+#: A single contiguous interval as a (lower, upper) bound pair.
+Interval: TypeAlias = tuple[LowerBound, UpperBound]
 
 
 def _interval_start(interval: Interval) -> tuple[Any, ...]:
@@ -391,8 +390,7 @@ class IntervalIndex:
         return bisect_right(edges, key) % 2 == 1
 
 
-if TYPE_CHECKING:
-    SearchBounds = tuple[Interval] | IntervalIndex
+SearchBounds: TypeAlias = tuple[Interval] | IntervalIndex
 
 
 def index_intervals(intervals: Sequence[Interval]) -> SearchBounds:
