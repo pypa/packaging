@@ -760,12 +760,40 @@ def intersect_specifier_bounds(
     per_specifier_ranges: Iterator[tuple[Interval, ...]],
 ) -> SearchBounds:
     """Intersect the specifiers before building a search index for the set."""
-    result: Sequence[Interval] = next(per_specifier_ranges)
-    for sub in per_specifier_ranges:
-        result = intersect_ranges(result, sub)
-        if not result:
-            break
+    lower, upper = NEG_INF, POS_INF
+    gaps: list[tuple[UpperBound, LowerBound]] = []
+    for intervals in per_specifier_ranges:
+        if not intervals:
+            return index_intervals(())
+        if len(intervals) == 1:
+            start, end = intervals[0]
+            lower = max(lower, start)
+            upper = min(upper, end)
+            if range_is_empty(lower, upper):
+                return index_intervals(())
+        else:
+            # Only != produces two intervals, one on either side of a gap.
+            before, after = intervals[0][1], intervals[1][0]
+            if (
+                lower is not NEG_INF
+                and upper is not POS_INF
+                and range_is_empty(lower, before)
+                and range_is_empty(after, upper)
+            ):
+                return index_intervals(())
+            gaps.append((before, after))
 
+    # Emit the allowed spans in order, advancing past overlapping exclusions.
+    gaps.sort(key=lambda gap: gap[0])
+    result = []
+    for before, after in gaps:
+        if upper < before:
+            break
+        if not range_is_empty(lower, before):
+            result.append((lower, before))
+        lower = max(lower, after)
+    if not range_is_empty(lower, upper):
+        result.append((lower, upper))
     return index_intervals(result)
 
 
