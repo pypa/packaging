@@ -164,6 +164,21 @@ def test_licenseref_rejects_kelvin_sign(license_expression: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "license_expression",
+    [
+        "\u212aazlib",
+        "MIT OR \u212anuth-CTAN",
+        "GPL-2.0-only WITH \u212aiCad-libraries-exception",
+        "MIT\u00a0OR\u00a0Apache-2.0",
+        "MIT \u2003AND Apache-2.0",
+    ],
+)
+def test_license_expression_rejects_non_ascii(license_expression: str) -> None:
+    with pytest.raises(InvalidLicenseExpression, match="non-ASCII"):
+        canonicalize_license_expression(license_expression)
+
+
+@pytest.mark.parametrize(
     ("license_expression", "expected"),
     [
         ("lIcEnSeReF-Kustom.123-aB", "LicenseRef-Kustom.123-aB"),
