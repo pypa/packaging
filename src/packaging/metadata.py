@@ -198,7 +198,9 @@ _LIST_FIELDS = {
 
 def _parse_keywords(data: str) -> list[str]:
     """Split a string of comma-separated keywords into a list of keywords."""
-    return [k.strip() for k in data.split(",")]
+    # Empty entries (from an empty header, doubled commas, or a trailing
+    # comma) are not keywords, so drop them rather than returning "".
+    return [keyword for part in data.split(",") if (keyword := part.strip())]
 
 
 def _parse_project_urls(data: list[str]) -> dict[str, str]:
