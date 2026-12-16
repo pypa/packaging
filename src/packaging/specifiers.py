@@ -956,6 +956,14 @@ class SpecifierSet(BaseSpecifier):
             self._canonicalized = True
         return self._specs
 
+    def _equality_key(self) -> tuple[tuple[str, str], ...]:
+        # Sort the canonical forms rather than the strings, so equivalent
+        # spellings such as ">=2" and ">=2.0" land in the same position and
+        # sets of pairwise-equal specifiers compare and hash equal.
+        # _canonical_specs() keeps its string order, which __str__ and the
+        # pickle format depend on.
+        return tuple(sorted({s._canonical_spec for s in self._specs}))
+
     @property
     def prereleases(self) -> bool | None:
         # If we have been given an explicit prerelease modifier, then we'll
@@ -1079,7 +1087,7 @@ class SpecifierSet(BaseSpecifier):
         return ",".join(str(s) for s in self._canonical_specs())
 
     def __hash__(self) -> int:
-        return hash(self._canonical_specs())
+        return hash(self._equality_key())
 
     def __and__(self, other: SpecifierSet | str) -> SpecifierSet:
         """Return a SpecifierSet which is a combination of the two sets.
@@ -1137,7 +1145,7 @@ class SpecifierSet(BaseSpecifier):
         elif not isinstance(other, SpecifierSet):
             return NotImplemented
 
-        return self._canonical_specs() == other._canonical_specs()
+        return self._equality_key() == other._equality_key()
 
     def __len__(self) -> int:
         """Returns the number of specifiers in this specifier set."""
