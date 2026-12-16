@@ -456,18 +456,15 @@ def cpython_tags(
 
     if abis is None:
         abis = _cpython_abis(python_version, warn) if len(python_version) > 1 else []
-    abis = list(abis)
+    abis = [abi.lower() for abi in abis]
     threading = _is_threaded_cpython(abis)
     # Stable ABIs and 'none' are explicitly handled later.
     explicit_abis = ("abi3", "abi3t", "none") if threading else ("abi3", "none")
-    for explicit_abi in explicit_abis:
-        try:
-            abis.remove(explicit_abi)
-        except ValueError:  # noqa: PERF203
-            pass
 
     platforms = list(platform_tags() if platforms is None else platforms)
     for abi in abis:
+        if abi in explicit_abis:
+            continue
         for platform_ in platforms:
             yield Tag(interpreter, abi, platform_)
 
