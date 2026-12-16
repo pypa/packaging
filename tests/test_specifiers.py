@@ -69,6 +69,7 @@ class TestSpecifier:
     def test_replace_arbitrary_version(self) -> None:
         original = Specifier("===anything")
         assert str(original.__replace__(version="else")) == "===else"
+        assert original.__replace__(version="=3").version == "=3"
 
     def test_replace_validates(self) -> None:
         specifier = Specifier(">=1.0")
@@ -76,6 +77,13 @@ class TestSpecifier:
             specifier.__replace__(operator="?")
         with pytest.raises(InvalidSpecifier):
             specifier.__replace__(version="bad")
+
+    def test_replace_keeps_operator_and_version_separate(self) -> None:
+        specifier = Specifier("<2")
+        with pytest.raises(InvalidSpecifier):
+            specifier.__replace__(version="=3")
+        with pytest.raises(InvalidSpecifier):
+            specifier.__replace__(operator="<1")
 
     def test_replace_preserves_subclass(self) -> None:
         class CustomSpecifier(Specifier):
