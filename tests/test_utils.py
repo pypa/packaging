@@ -161,20 +161,6 @@ def test_canonicalize_version_no_strip_trailing_zero(version: str) -> None:
                 Tag("py3", "none", "manylinux2014_x86_64"),
             },
         ),
-        (
-            "foo_bár-1.0-py3-none-any.whl",
-            "foo-bár",
-            Version("1.0"),
-            (),
-            {Tag("py3", "none", "any")},
-        ),
-        (
-            "foo_bár-1.0-1000-py3-none-any.whl",
-            "foo-bár",
-            Version("1.0"),
-            (1000, ""),
-            {Tag("py3", "none", "any")},
-        ),
     ],
 )
 def test_parse_wheel_filename(
@@ -203,11 +189,18 @@ def test_parse_wheel_filename(
         ("foo-1.0-py3-none-.whl"),  # Empty platform component
         ("foo-1.0-py3.-none-any.whl"),  # Empty member in a compressed tag set
         ("playlyfe-0.1.1-2.7.6-none-any.whl"),  # Invalid interpreter components
+        ("foo_bár-1.0-py3-none-any.whl"),
+        ("foo_bár-1.0-1000-py3-none-any.whl"),
     ],
 )
 def test_parse_wheel_invalid_filename(filename: str) -> None:
     with pytest.raises(InvalidWheelFilename):
         parse_wheel_filename(filename)
+
+
+def test_parse_wheel_filename_rejects_non_ascii_name() -> None:
+    with pytest.raises(InvalidWheelFilename):
+        parse_wheel_filename("foo_bÁr-1.0-py3-none-any.whl")
 
 
 @pytest.mark.parametrize(
