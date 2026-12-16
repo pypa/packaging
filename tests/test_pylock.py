@@ -500,6 +500,65 @@ def test_missing_wheel_filename() -> None:
     assert str(exc_info.value) == "Cannot determine wheel filename"
 
 
+@pytest.mark.parametrize(
+    ("wheels", "expected_context"),
+    [
+        (
+            [{"url": "https://example.com/", "hashes": {"sha256": "f" * 40}}],
+            "packages[0].wheels[0]",
+        ),
+        (
+            [
+                {
+                    "url": "https://example.com/example-1.0-py3-none-any.whl",
+                    "hashes": {"sha256": "f" * 40},
+                },
+                {"path": "dist/", "hashes": {"sha256": "f" * 40}},
+            ],
+            "packages[0].wheels[1]",
+        ),
+    ],
+)
+def test_pylock_missing_wheel_filename_preserves_context(
+    wheels: list[dict[str, Any]], expected_context: str
+) -> None:
+    data = {
+        "lock-version": "1.0",
+        "created-by": "pip",
+        "packages": [{"name": "example", "wheels": wheels}],
+    }
+    with pytest.raises(PylockValidationError) as exc_info:
+        Pylock.from_dict(data)
+    assert exc_info.value.context == expected_context
+    assert (
+        str(exc_info.value)
+        == f"Cannot determine wheel filename in {expected_context!r}"
+    )
+
+
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        {"url": "https://example.com/", "hashes": {"sha256": "f" * 40}},
+        {"path": "dist/", "hashes": {"sha256": "f" * 40}},
+    ],
+)
+def test_pylock_missing_sdist_filename_preserves_context(
+    artifact: dict[str, Any],
+) -> None:
+    data = {
+        "lock-version": "1.0",
+        "created-by": "pip",
+        "packages": [{"name": "example", "sdist": artifact}],
+    }
+    with pytest.raises(PylockValidationError) as exc_info:
+        Pylock.from_dict(data)
+    assert exc_info.value.context == "packages[0].sdist"
+    assert (
+        str(exc_info.value) == "Cannot determine sdist filename in 'packages[0].sdist'"
+    )
+
+
 def test_pylock_invalid_wheel_filename() -> None:
     data = {
         "lock-version": "1.0",
