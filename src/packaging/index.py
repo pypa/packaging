@@ -20,25 +20,14 @@ import functools  # Decorators used on methods.
 import hashlib
 import html.parser  # HTMLParser used as a base class.
 import json
-import typing  # The `from ... import` below forces an eager import.
 import urllib.parse
-from typing import (  # TypedDict is used as a base class.
-    TYPE_CHECKING,
-    Literal,
-    TypedDict,
-    TypeVar,
-)
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, TypeVar
 
 from . import specifiers, utils, version
 
 if TYPE_CHECKING:
-    import sys
     from collections.abc import Collection
-
-    if sys.version_info >= (3, 13):
-        from typing import TypeIs
-    else:
-        from typing_extensions import TypeIs
 
     from .utils import NormalizedName
 
@@ -58,9 +47,7 @@ __all__ = [
     "ProjectList",
     "ProjectListDetails",
     "ProjectStatus",
-    "RawProjectDetails",
-    "RawProjectDetailsFile",
-    "RawProjectList",
+    "is_supported_content_type",
     "parse_details",
     "parse_list",
 ]
@@ -138,22 +125,15 @@ ACCEPT = ", ".join(
 
 _ValueT = TypeVar("_ValueT", bound=int | str | bool | None)
 
-_API_VERSION = Literal["1.0", "1.1", "1.3", "1.4"]
-_API_VERSION_LIST: list[_API_VERSION] = ["1.0", "1.1", "1.3", "1.4"]
-
-
-def _api_version_guard(version: object) -> TypeIs[_API_VERSION]:
-    return isinstance(version, str) and version in _API_VERSION_LIST
-
 
 class _ProjectData:
-    _json_data: dict[object, object]
-    _api_version: _API_VERSION
+    _json_data: Mapping[str, object]
+    _api_version: str
 
     def __init__(
         self,
-        json_data: dict[object, object],
-        api_version: _API_VERSION | None = None,
+        json_data: Mapping[str, object],
+        api_version: str | None = None,
     ) -> None:
         """Store JSON data.
 
@@ -164,33 +144,21 @@ class _ProjectData:
         if api_version is None:
             if (meta := json_data.get("meta")) is None:
                 raise InvalidJSON("meta", "missing 'meta'")
-            if not isinstance(meta, dict):
-                raise InvalidJSON("meta", "expected 'meta' to be a dict")
+            if not isinstance(meta, Mapping):
+                raise InvalidJSON("meta", "expected 'meta' to be a mapping")
             try:
                 api_version = meta["api-version"]
             except KeyError as exc:
                 raise InvalidJSON("api-version", "missing 'api-version'") from exc
-
-        if _api_version_guard(api_version):
-            self._api_version = api_version
-        else:
+            if not isinstance(api_version, str):
+                raise InvalidJSON("api-version", "expected 'api-version' to be a str")
+        if not api_version.startswith("1."):
             raise InvalidData(f"API version {api_version!r} is unsupported")
+        self._api_version = api_version
 
-    def _get(self, key: str, added_in: _API_VERSION) -> object:
-        if _API_VERSION_LIST.index(self._api_version) < _API_VERSION_LIST.index(
-            added_in
-        ):
-            return None
-        try:
-            return self._json_data[key]
-        except KeyError:
-            return None
-
-    def _get_value(
-        self, key: str, expect: type[_ValueT], added_in: _API_VERSION
-    ) -> _ValueT | None:
+    def _get_value(self, key: str, expect: type[_ValueT]) -> _ValueT | None:
         """Get a key from the JSON data and check its type is what's expected."""
-        value = self._get(key, added_in)
+        value = self._json_data.get(key)
         if value is None:
             return None
         elif not isinstance(value, expect):
@@ -199,10 +167,8 @@ class _ProjectData:
             )
         return value
 
-    def _get_list(
-        self, key: str, expect_values: type[_ValueT], added_in: _API_VERSION
-    ) -> list[_ValueT] | None:
-        values = self._get(key, added_in)
+    def _get_list(self, key: str, expect_values: type[_ValueT]) -> list[_ValueT] | None:
+        values = self._json_data.get(key)
         if values is None:
             return None
         elif not isinstance(values, list):
@@ -211,17 +177,23 @@ class _ProjectData:
             raise InvalidJSON(key, f"expected a list of {expect_values!r} for {key!r}")
         return values
 
-    def _get_dict(self, key: str, added_in: _API_VERSION) -> dict[str, str] | None:
-        d = self._get(key, added_in)
-        if d is None:
+    def _get_mapping(self, key: str) -> Mapping[str, str] | None:
+        value = self._json_data.get(key)
+        if value is None:
             return None
-        elif not isinstance(d, dict):
-            raise InvalidJSON(key, f"expected a dict for {key!r}")
-        if not all(isinstance(k, str) and isinstance(v, str) for k, v in d.items()):
+        elif not isinstance(value, Mapping):
+            raise InvalidJSON(key, f"expected a mapping for {key!r}")
+        if not all(isinstance(k, str) and isinstance(v, str) for k, v in value.items()):
             raise InvalidJSON(
-                key, f"expected dict of 'str' keys and 'str' values for {key!r}"
+                key, f"expected a mapping of str keys and values for {key!r}"
             )
-        return d
+        return value
+
+    # 1.0
+    @functools.cached_property
+    def api_version(self) -> str:
+        """The Simple Repository API version advertised by the index."""
+        return self._api_version
 
 
 class ProjectListDetails(_ProjectData):
@@ -230,39 +202,38 @@ class ProjectListDetails(_ProjectData):
     Data is lazily validated.
     """
 
-    def __init__(
-        self, json_data: dict[object, object], api_version: _API_VERSION
-    ) -> None:
+    def __init__(self, json_data: Mapping[str, object], api_version: str) -> None:
         super().__init__(json_data, api_version)
 
+    # 1.0
     @functools.cached_property
     def name(self) -> NormalizedName:
-        "The normalized name of the project."
-        name = self._get_value("name", str, "1.0")
+        """The normalized name of the project."""
+        name = self._get_value("name", str)
         if name is None:
             raise InvalidJSON("name", "missing 'name'")
         return utils.canonicalize_name(name)
 
 
 class ProjectList(_ProjectData):
-    """Representation of an index server's project list JSON response.
+    """Representation of an index server's project list response.
 
     Data is lazily validated.
     """
 
-    def __init__(self, json_data: dict[object, object]) -> None:
+    def __init__(self, json_data: Mapping[str, object]) -> None:
         super().__init__(json_data)
 
     # 1.0
     @functools.cached_property
     def projects(self) -> list[ProjectListDetails]:
         """The list of projects hosted by the index."""
-        projects = self._get("projects", "1.0")
+        projects = self._json_data.get("projects")
         if not isinstance(projects, list):
             raise InvalidJSON("projects", "expected a list for 'projects'")
-        if not all(isinstance(p, dict) for p in projects):
-            raise InvalidJSON("projects", "expected dicts in 'projects'")
-        return [ProjectListDetails(project, self._api_version) for project in projects]
+        if not all(isinstance(p, Mapping) for p in projects):
+            raise InvalidJSON("projects", "expected mappings in 'projects'")
+        return [ProjectListDetails(project, self.api_version) for project in projects]
 
 
 def _append_url_suffix(url: str, suffix: str) -> str:
@@ -284,31 +255,33 @@ class ProjectDetailsFile(_ProjectData):
     Data is lazily validated.
     """
 
-    _base_url: str
+    _base_url: str | None
 
     def __init__(
-        self, base_url: str, json_data: dict[object, object], api_version: _API_VERSION
+        self, base_url: str | None, json_data: Mapping[str, object], api_version: str
     ) -> None:
         self._base_url = base_url
         super().__init__(json_data, api_version)
 
+    # 1.0
     @functools.cached_property
     def filename(self) -> str:
         """The filename of the file."""
-        if (name := self._get_value("filename", str, "1.0")) is None:
+        if (name := self._get_value("filename", str)) is None:
             raise InvalidJSON("filename", "missing 'filename'")
         return name
 
+    # 1.0
     @functools.cached_property
     def url(self) -> str:
-        """The URL for the file."""
-        if (url := self._get_value("url", str, "1.0")) is None:
+        """The URL for the file, resolved against the base URL if available."""
+        if (url := self._get_value("url", str)) is None:
             raise InvalidJSON("url", "missing 'url'")
-        # Relative URL check comes from pip.
-        if not url.startswith(("http://", "https://")):
+        if self._base_url and not url.startswith(("http://", "https://", "file://")):
             url = urllib.parse.urljoin(self._base_url, url)
         return url
 
+    # 1.0
     @functools.cached_property
     def hashes(self) -> dict[str, str]:
         """The hashes of the file.
@@ -316,28 +289,31 @@ class ProjectDetailsFile(_ProjectData):
         The keys are for the hash algorithm and are lowercased. The values
         are the hash values.
         """
-        raw_hashes = self._get_dict("hashes", "1.0")
+        raw_hashes = self._get_mapping("hashes")
         if raw_hashes is None:
             raise InvalidJSON("hashes", "missing 'hashes'")
         return {k.lower(): v for k, v in raw_hashes.items()}
 
+    # 1.0
     @functools.cached_property
     def requires_python(self) -> specifiers.SpecifierSet | None:
         """The Python version requirement."""
-        if raw := self._get_value("requires-python", str, "1.0"):
+        if raw := self._get_value("requires-python", str):
             try:
                 return specifiers.SpecifierSet(raw)
             except specifiers.InvalidSpecifier as exc:
                 raise InvalidData("requires-python is malformed") from exc
         return None
 
+    # 1.0
     @functools.cached_property
     def gpg_sig(self) -> str | None:
         """The URL for the GPG signature."""
-        if not self._get_value("gpg-sig", bool, "1.0"):
+        if not self._get_value("gpg-sig", bool):
             return None
         return _append_url_suffix(self.url, ".asc")
 
+    # 1.0
     @functools.cached_property
     def yanked(self) -> tuple[bool, str]:
         """The yanked status of the file.
@@ -345,7 +321,7 @@ class ProjectDetailsFile(_ProjectData):
         Returns two-item tuple of whether the file is yanked and the reason.
         If the file is yanked but there is no given reason, the empty string is used.
         """
-        yanked = self._get("yanked", "1.0")
+        yanked = self._json_data.get("yanked")
         if yanked is None:
             return False, ""
         elif isinstance(yanked, str):
@@ -356,6 +332,7 @@ class ProjectDetailsFile(_ProjectData):
             "yanked", f"Expected 'yanked' to be bool or str, not {type(yanked)!r}"
         )
 
+    # 1.0 as dist-info-metadata; renamed to core-metadata by PEP 714.
     @functools.cached_property
     def core_metadata(self) -> tuple[str | None, dict[str, str]]:
         """The metadata for the file.
@@ -366,47 +343,47 @@ class ProjectDetailsFile(_ProjectData):
         lowercased hash algorithms and values as the hashes.
         """
         metadata_key = "core-metadata"
-        metadata = self._get(metadata_key, "1.0")
+        metadata = self._json_data.get(metadata_key)
         if metadata is None:
             metadata_key = "dist-info-metadata"
-            metadata = self._get(metadata_key, "1.0")
+            metadata = self._json_data.get(metadata_key)
             if metadata is None:
                 return None, {}
 
-        if not isinstance(metadata, (bool, dict)):
+        if not isinstance(metadata, (bool, Mapping)):
             raise InvalidJSON(
                 metadata_key,
-                f"Expected {metadata_key!r} to be a bool or dict of hashes",
+                f"Expected {metadata_key!r} to be a bool or a mapping of hashes",
             )
         if not metadata:
             return None, {}
 
-        url = _append_url_suffix(self.url, ".metadata")
-        if isinstance(metadata, dict):
+        hashes: dict[str, str] = {}
+        if isinstance(metadata, Mapping):
             if not all(
                 isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()
             ):
                 raise InvalidJSON(
                     metadata_key,
-                    f"Expected hashes dict for {metadata_key!r} to be strings for all "
-                    "keys and values",
+                    f"Expected a mapping of str keys and values for {metadata_key!r}",
                 )
-            normalized_hashes = {k.lower(): v for k, v in metadata.items()}
-            return url, normalized_hashes
-        return url, {}
+            hashes = {k.lower(): v for k, v in metadata.items()}
+        return _append_url_suffix(self.url, ".metadata"), hashes
 
+    # 1.1
     @functools.cached_property
     def size(self) -> int | None:
         """The size of the file.
 
         Raises :exc:`InvalidData` if the size is negative.
         """
-        if (size := self._get_value("size", int, "1.0")) is None:
+        if (size := self._get_value("size", int)) is None:
             return None
         if size < 0:
             raise InvalidData("Expected 'size' to be non-negative")
         return size
 
+    # 1.1
     @functools.cached_property
     def upload_time(self) -> dt.datetime | None:
         """The UTC upload time of the file.
@@ -414,7 +391,7 @@ class ProjectDetailsFile(_ProjectData):
         If the format does not match "%Y-%m-%dT%H:%M:%S.%fZ" or
         "%Y-%m-%dT%H:%M:%SZ", :exc:`InvalidData` is raised.
         """
-        if (raw_datetime := self._get_value("upload-time", str, "1.1")) is None:
+        if (raw_datetime := self._get_value("upload-time", str)) is None:
             return None
         elif len(raw_datetime) < len("yyyy-mm-ddThh:mm:ssZ") or len(raw_datetime) > len(
             "yyyy-mm-ddThh:mm:ss.ffffffZ"
@@ -432,17 +409,11 @@ class ProjectDetailsFile(_ProjectData):
         except ValueError as exc:
             raise InvalidData("Invalid upload-time format") from exc
 
+    # 1.3
     @functools.cached_property
     def provenance(self) -> str | None:
         """The URL to provenance information about the file."""
-        provenance = self._get("provenance", "1.3")
-        if provenance is None:
-            return None
-        elif not isinstance(provenance, str):
-            raise InvalidJSON(
-                "provenance", f"Expected a 'str' for provenance, not {type(provenance)}"
-            )
-        return provenance
+        return self._get_value("provenance", str)
 
 
 class ProjectStatus(enum.Enum):
@@ -455,53 +426,65 @@ class ProjectStatus(enum.Enum):
 
 
 class ProjectDetailsStatus(_ProjectData):
-    """Information about the status of a project."""
+    """Information about the status of a project.
 
-    def __init__(
-        self, json_data: dict[object, object], api_version: _API_VERSION
-    ) -> None:
+    Data is lazily validated.
+    """
+
+    def __init__(self, json_data: Mapping[str, object], api_version: str) -> None:
         super().__init__(json_data, api_version)
 
+    # 1.4
     @functools.cached_property
     def status(self) -> ProjectStatus:
-        if (status := self._get_value("status", str, "1.4")) is None:
+        """The reported status, or :attr:`ProjectStatus.ACTIVE` if not specified."""
+        if (status := self._get_value("status", str)) is None:
             return ProjectStatus.ACTIVE
         try:
             return ProjectStatus(status)
         except ValueError as exc:
             raise InvalidData("Invalid status") from exc
 
+    # 1.4
     @functools.cached_property
     def reason(self) -> str | None:
-        return self._get_value("reason", str, "1.4")
+        """The reported reason for the status, if provided."""
+        return self._get_value("reason", str)
 
 
 class ProjectDetails(_ProjectData):
-    """Representation of a project's details JSON response."""
+    """Representation of a project's details response.
 
-    _url: str
+    Data is lazily validated.
+    """
 
-    def __init__(self, url: str, json_data: dict[object, object]) -> None:
+    _url: str | None
+
+    def __init__(self, url: str | None, json_data: Mapping[str, object]) -> None:
         self._url = url
         super().__init__(json_data)
 
+    # 1.0
     @functools.cached_property
-    def name(self) -> utils.NormalizedName:
+    def name(self) -> NormalizedName:
         """The name of the project."""
-        if (name := self._get_value("name", str, "1.0")) is None:
+        if (name := self._get_value("name", str)) is None:
             raise InvalidJSON("name", "Missing 'name'")
         return utils.canonicalize_name(name)
 
+    # 1.0
     @functools.cached_property
     def files(self) -> Collection[ProjectDetailsFile]:
-        if (files := self._get("files", "1.0")) is None:
+        """The distribution files available for the project."""
+        if (files := self._json_data.get("files")) is None:
             raise InvalidJSON("files", "Missing 'files'")
         if not isinstance(files, list):
             raise InvalidJSON("files", "'files' is not a list")
-        if not all(isinstance(f, dict) for f in files):
-            raise InvalidJSON("files", "Expected all values in 'files' to be dicts")
-        return [ProjectDetailsFile(self._url, f, self._api_version) for f in files]
+        if not all(isinstance(f, Mapping) for f in files):
+            raise InvalidJSON("files", "Expected all values in 'files' to be mappings")
+        return [ProjectDetailsFile(self._url, f, self.api_version) for f in files]
 
+    # 1.1
     @functools.cached_property
     def versions(self) -> frozenset[version.Version]:
         """Available versions for the project.
@@ -509,13 +492,13 @@ class ProjectDetails(_ProjectData):
         If the response does not contain a precalculated list, it will be
         inferred from the filenames in :attr:`files`.
         """
-        if (raw_versions := self._get_list("versions", str, "1.1")) is not None:
+        if (raw_versions := self._get_list("versions", str)) is not None:
             try:
                 return frozenset(map(version.Version, raw_versions))
             except version.InvalidVersion as exc:
                 raise InvalidData("Invalid version from 'versions'") from exc
 
-        versions = set()
+        versions: set[version.Version] = set()
         for file_details in self.files:
             filename = file_details.filename
             stem, _, suffix = filename.rpartition(".")
@@ -535,123 +518,21 @@ class ProjectDetails(_ProjectData):
                 raise InvalidData(f"Invalid version from filename {filename}") from exc
         return frozenset(versions)
 
+    # 1.4
     @functools.cached_property
     def project_status(self) -> ProjectDetailsStatus:
-        if (raw_project_status := self._get("project-status", "1.4")) is None:
-            return ProjectDetailsStatus({}, self._api_version)
-        if not isinstance(raw_project_status, dict):
-            raise InvalidJSON("project-status", "expected a dict for 'project-status'")
-        return ProjectDetailsStatus(
-            {
-                key: value
-                for key, value in raw_project_status.items()
-                if key in {"status", "reason"}
-            },
-            self._api_version,
-        )
+        """Information about the current status of the project."""
+        raw_project_status = self._json_data.get("project-status")
+        if raw_project_status is None:
+            raw_project_status = {}
+        if not isinstance(raw_project_status, Mapping):
+            raise InvalidJSON(
+                "project-status", "expected a mapping for 'project-status'"
+            )
+        return ProjectDetailsStatus(raw_project_status, self.api_version)
 
 
-# Shared between list and detail responses.
-# There is no API version 1.2 as it was introduced by PEP 708 which was rejected.
-_RawProjectMeta = TypedDict(
-    "_RawProjectMeta", {"api-version": Literal["1.0", "1.1", "1.3", "1.4"]}
-)
-
-
-class RawProjectList(TypedDict):
-    """The :class:`~typing.TypedDict` JSON representation of the project list from an index server."""  # noqa: E501
-
-    # 1.0
-    meta: _RawProjectMeta
-    projects: list[dict[Literal["name"], str]]
-
-
-# This class only contains keys required across **all** API versions.
-class _RawProjectDetailsFileRequired(TypedDict):
-    # 1.0
-    filename: str
-    url: str
-    hashes: dict[str, str]
-
-
-# Since typing.NotRequired isn't available until 3.11, the functional
-# TypedDict API doesn't allow subclassing, and there are keys which cannot be
-# represented as attribute names, we need to split required and
-# optional keys into separate classes that are then combined via
-# multiple inheritance.
-# Once Python 3.11 is the oldest supported version, the classes should be
-# flattened to work with autodoc.
-_RawProjectDetailsFileOptional = TypedDict(
-    "_RawProjectDetailsFileOptional",
-    {
-        # 1.0
-        "requires-python": str,
-        "dist-info-metadata": bool | dict[str, str],  # Deprecated
-        "gpg-sig": bool,
-        "yanked": bool | str,
-        # PEP 714
-        "core-metadata": bool | dict[str, str],
-        # 1.1
-        "size": int,  # Mandatory for 1.1+, but not available for the HTML API.
-        "upload-time": str,
-        # 1.3
-        "provenance": str | None,
-    },
-    total=False,
-)
-
-
-# Once Python 3.11 is the oldest supported version, the classes should be
-# flattened to work with autodoc.
-class RawProjectDetailsFile(
-    _RawProjectDetailsFileRequired, _RawProjectDetailsFileOptional
-):
-    """The :class:`~typing.TypedDict` JSON representation of the objects contained in the "files" key of :class:`RawProjectDetails`.
-
-    Do note that the 'size' key is not considered required; it doesn't exist in
-    API version 1.0 nor is it supported by the HTML API.
-    """  # noqa: E501
-
-
-_PROJECT_STATUSES = Literal["active", "archived", "quarantined", "deprecated"]
-
-
-class _RawProjectDetailsStatus(TypedDict, total=False):
-    status: _PROJECT_STATUSES
-    reason: str
-
-
-# This class only contains keys required across **all** API versions.
-class _RawProjectDetailsRequired(TypedDict):
-    # 1.0
-    meta: _RawProjectMeta
-    name: str
-    files: list[RawProjectDetailsFile]
-
-
-_RawProjectDetailsOptional = TypedDict(
-    "_RawProjectDetailsOptional",
-    {
-        # 1.1
-        "versions": list[str],
-        # 1.4
-        "project-status": _RawProjectDetailsStatus,
-    },
-    total=False,
-)
-
-
-# Once Python 3.11 is the oldest supported version, the classes should be
-# flattened to work with autodoc.
-class RawProjectDetails(_RawProjectDetailsRequired, _RawProjectDetailsOptional):
-    """The :class:`~typing.TypedDict` JSON representation of the project details from an index server.
-
-    Due to supporting all possible API versions, some keys which are considered
-    required in API versions post-1.0 are considered optional.
-    """  # noqa: E501
-
-
-class _RawProjectMetaHTMLParser(html.parser.HTMLParser):
+class _ProjectMetaHTMLParser(html.parser.HTMLParser):
     api_version: str = "1.0"
     data: str
 
@@ -662,316 +543,247 @@ class _RawProjectMetaHTMLParser(html.parser.HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "a":
             self.data = ""
-        tag_method = f"handle_{tag}_starttag"
-        if hasattr(self, tag_method):
-            getattr(self, tag_method)(attrs)
+        elif tag == "meta":
+            attributes = dict(attrs)
+            if (name := attributes.get("name")) and name.startswith("pypi:"):
+                if (content := attributes.get("content")) is None:
+                    raise InvalidHTMLAttributeValue("meta", "content", content)
+                self._handle_pypi_meta(name, content)
 
-    def handle_meta_starttag(self, attrs: list[tuple[str, str | None]]) -> None:
-        name = None
-        content = None
-        for attr, value in attrs:
-            match attr:
-                case "name":
-                    name = value
-                case "content":
-                    content = value
-        if name and name.startswith("pypi:"):
-            if content is None:
-                raise InvalidHTMLAttributeValue("meta", "content", content)
-            pypi_name = name.removeprefix("pypi:")
-            method_name = f"handle_{pypi_name.replace('-', '_')}_content"
-            try:
-                method = getattr(self, method_name)
-            except AttributeError:
-                pass
-            else:
-                method(content)
-
-    def handle_repository_version_content(self, content: str) -> None:
-        self.api_version = content
+    def _handle_pypi_meta(self, name: str, content: str) -> None:
+        if name == "pypi:repository-version":
+            self.api_version = content
 
     def handle_data(self, data: str) -> None:
         self.data += data
 
-    def handle_endtag(self, tag: str) -> None:
-        tag_method = f"handle_{tag}_endtag"
-        if hasattr(self, tag_method):
-            getattr(self, tag_method)()
-        super().handle_endtag(tag)
 
-
-class _RawProjectListHTMLParser(_RawProjectMetaHTMLParser):
+class _ProjectListHTMLParser(_ProjectMetaHTMLParser):
     names: list[str]
 
     def __init__(self) -> None:
         super().__init__()
         self.names = []
 
-    def handle_a_endtag(self) -> None:
-        if data := self.data.strip():
-            self.names.append(data)
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "a":
+            if data := self.data.strip():
+                self.names.append(data)
             self.data = ""
 
 
-def _normalize_content_type(content_type: str) -> str:
-    """Normalize the content type for comparing.
-
-    Critically, this lowercases the content type and remove parameters.
-
-    If a content type is malformed, it defaults to ``text/plain``.
-    """
+def _parse_content_type(content_type: str) -> email.message.EmailMessage:
+    """Parse the content type without discarding parameters such as charset."""
     message = email.message.EmailMessage()
     message["Content-Type"] = content_type
-    return message.get_content_type()
+    return message
 
 
 def is_supported_content_type(content_type: str) -> bool:
     """Check if the content type is valid for an index server response."""
-    cleaned = _normalize_content_type(content_type)
+    cleaned = _parse_content_type(content_type).get_content_type()
     return cleaned == ACCEPT_JSON_V1 or cleaned in ACCEPT_HTML_VALUES
 
 
-def parse_list(content_type: str, data: str) -> RawProjectList:
+def _load_json(data: str | bytes) -> dict[str, object]:
+    result: object = json.loads(data)
+    if not isinstance(result, dict):
+        raise InvalidJSON("", f"expected a dict from JSON, got {type(result).__name__}")
+    return result
+
+
+def _decode_html(data: str | bytes, content_type: email.message.EmailMessage) -> str:
+    if isinstance(data, bytes):
+        return data.decode(content_type.get_content_charset() or "utf-8")
+    return data
+
+
+def parse_list(content_type: str, data: str | bytes) -> ProjectList:
     """Parse the project list based on the specified content type.
 
-    If the content type is :data:`ACCEPT_JSON_V1` then the data string is
-    deserialized as JSON. If the content type is from :data:`ACCEPT_HTML` then
-    the HTML is parsed and the data is converted to the appropriate JSON
-    representation. All other content types raise :exc:`InvalidContentType`.
+    If the content type is :data:`ACCEPT_JSON_V1` then the data is deserialized
+    as JSON. If the content type is from :data:`ACCEPT_HTML` then the HTML is
+    parsed into the same representation. All other content types raise
+    :exc:`InvalidContentType`.
 
-    Regardless of content type, all data is normalized by storing the canonical
-    project names. No other normalization or validation is performed.
+    *data* can be text or bytes. HTML bytes are decoded using the charset
+    in *content_type*, or UTF-8 if no charset is specified.
+
+    The API version is checked when parsing. Project names are validated and
+    normalized when accessed on individual :class:`ProjectListDetails` objects.
     """
-    cleaned_content_type = _normalize_content_type(content_type)
-    project_list: RawProjectList
+    header = _parse_content_type(content_type)
+    cleaned_content_type = header.get_content_type()
     if cleaned_content_type == ACCEPT_JSON_V1:
-        project_list = json.loads(data)
-    elif cleaned_content_type not in ACCEPT_HTML_VALUES:
+        return ProjectList(_load_json(data))
+    if cleaned_content_type not in ACCEPT_HTML_VALUES:
         raise InvalidContentType(content_type)
-    else:
-        with contextlib.closing(_RawProjectListHTMLParser()) as parser:
-            parser.feed(data)
-        meta = typing.cast("_RawProjectMeta", {"api-version": parser.api_version})
-        project_list = {
-            "meta": meta,
+    with contextlib.closing(_ProjectListHTMLParser()) as parser:
+        parser.feed(_decode_html(data, header))
+    return ProjectList(
+        {
+            "meta": {"api-version": parser.api_version},
             "projects": [{"name": name} for name in parser.names],
         }
-
-    for project in project_list["projects"]:
-        project["name"] = utils.canonicalize_name(project["name"])
-
-    return project_list
+    )
 
 
-class _RawProjectDetailsHTMLParser(_RawProjectMetaHTMLParser):
-    files: list[RawProjectDetailsFile]
-    current_file: RawProjectDetailsFile
-    status: str | None = None
-    status_reason: str | None = None
+class _ProjectDetailsHTMLParser(_ProjectMetaHTMLParser):
+    files: list[dict[str, object]]
+    current_file: dict[str, object]
+    project_status: dict[str, str]
     base_url: str | None = None
 
     def __init__(self) -> None:
         super().__init__()
         self.files = []
         self.current_file = self._new_file()
+        self.project_status = {}
 
-    def _new_file(self) -> RawProjectDetailsFile:
-        return {"filename": "", "url": "", "hashes": {}}
+    @staticmethod
+    def _new_file() -> dict[str, object]:
+        return {"url": "", "hashes": {}}
 
-    def handle_project_status_content(self, content: str) -> None:
-        content_lower = content.lower()
-        if content_lower not in {"active", "archived", "quarantined", "deprecated"}:
-            raise InvalidHTMLAttributeValue("meta", "content", content)
-        self.status = content_lower
+    def _handle_pypi_meta(self, name: str, content: str) -> None:
+        match name:
+            case "pypi:project-status":
+                self.project_status["status"] = content.lower()
+            case "pypi:project-status-reason":
+                self.project_status["reason"] = content
+            case _:
+                super()._handle_pypi_meta(name, content)
 
-    def handle_project_status_reason_content(self, content: str) -> None:
-        self.status_reason = content
+    @staticmethod
+    def _parse_hashes(href: str) -> dict[str, str]:
+        _, fragment = urllib.parse.urldefrag(href)
+        hashes: dict[str, str] = {}
+        for item in fragment.split("&"):
+            key, _, value = item.partition("=")
+            if not (key and value) or "=" in value:
+                continue
+            hash_algo = key.lower()
+            if hash_algo in hashlib.algorithms_available:
+                hashes[hash_algo] = value
+        return hashes
 
-    def handle_a_starttag(self, attrs: list[tuple[str, str | None]]) -> None:
-        self.current_file = self._new_file()
-        for name, value in attrs:
-            method_name = f"handle_{name.replace('-', '_')}_attr"
-            if hasattr(self, method_name):  # pragma: no cover
-                getattr(self, method_name)(value)
+    @staticmethod
+    def _parse_metadata(attr: str, value: str | None) -> dict[str, str] | bool:
+        if not value or value == "true":
+            return True
+        hash_algo, _, hash_value = value.partition("=")
+        if not hash_algo or not hash_value:
+            raise InvalidHTMLAttributeValue("a", attr, value)
+        return {hash_algo: hash_value}
 
-    def handle_href_attr(self, value: str | None) -> None:
-        if value:
-            hashes = {}
-            self.current_file["url"] = value
-            _, fragment = urllib.parse.urldefrag(value)
-            for item in fragment.split("&"):
-                key, _, val = item.partition("=")
-                if not (key and val) or "=" in val:
-                    continue
-                hash_algo = key.lower()
-                if hash_algo not in hashlib.algorithms_available:
-                    continue
-                hashes[hash_algo] = val
-            self.current_file["hashes"] = hashes
-
-    def _process_metadata(
-        self, key: Literal["core-metadata", "dist-info-metadata"], value: str | None
-    ) -> None:
-        result: dict[str, str] | bool = True
-        if value:
-            if "=" in value:
-                hash_algo, _, hash_value = value.partition("=")
-                if not hash_algo or not hash_value:
-                    raise InvalidHTMLAttributeValue("a", f"data-{key}", value)
-                result = {hash_algo: hash_value}
-            elif value != "true":
-                raise InvalidHTMLAttributeValue("a", f"data-{key}", value)
-        self.current_file[key] = result
-
-    def handle_data_core_metadata_attr(self, value: str | None) -> None:
-        self._process_metadata("core-metadata", value)
-
-    def handle_data_dist_info_metadata_attr(self, value: str | None) -> None:
-        self._process_metadata("dist-info-metadata", value)
-
-    def handle_data_gpg_sig_attr(self, value: str | None) -> None:
+    @staticmethod
+    def _parse_gpg_sig(value: str | None) -> bool:
         match value:
             case "true":
-                has_sig = True
+                return True
             case "false":
-                has_sig = False
+                return False
             case _:
                 raise InvalidHTMLAttributeValue("a", "data-gpg-sig", value)
-        self.current_file["gpg-sig"] = has_sig
 
-    def handle_data_requires_python_attr(self, value: str | None) -> None:
-        self.current_file["requires-python"] = value or ""
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        super().handle_starttag(tag, attrs)
+        if tag == "a":
+            self.current_file = self._new_file()
+            for attr, value in attrs:
+                match attr:
+                    case "href" if value:
+                        self.current_file["url"] = value
+                        self.current_file["hashes"] = self._parse_hashes(value)
+                    case "data-requires-python":
+                        self.current_file["requires-python"] = value or ""
+                    case "data-yanked":
+                        self.current_file["yanked"] = value or True
+                    case "data-core-metadata" | "data-dist-info-metadata":
+                        self.current_file[attr.removeprefix("data-")] = (
+                            self._parse_metadata(attr, value)
+                        )
+                    case "data-gpg-sig":
+                        self.current_file["gpg-sig"] = self._parse_gpg_sig(value)
+                    case "data-provenance":
+                        if value is None:
+                            raise InvalidHTMLAttributeValue("a", attr, value)
+                        self.current_file["provenance"] = value
+        elif tag == "base":
+            for attr, value in attrs:
+                if attr == "href":
+                    self.base_url = value
+                    break
 
-    def handle_data_yanked_attr(self, value: str | None) -> None:
-        self.current_file["yanked"] = value or True
-
-    def handle_data_provenance_attr(self, value: str | None) -> None:
-        if value is None:
-            raise InvalidHTMLAttributeValue("a", "data-provenance", value)
-        self.current_file["provenance"] = value
-
-    def handle_base_starttag(self, attrs: list[tuple[str, str | None]]) -> None:
-        for attr, value in attrs:
-            if attr == "href":
-                self.base_url = value
-                break
-
-    def handle_a_endtag(self) -> None:
-        if "url" in self.current_file:  # No href, no file.
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "a":
             self.current_file["filename"] = self.data.strip()
             self.files.append(self.current_file)
-        self.data = ""
-        self.current_file = self._new_file()
+            self.data = ""
+            self.current_file = self._new_file()
 
 
-@typing.overload
-def parse_details(
-    content_type: str,
-    data: str,
-    *,
-    name: str,
-    request_url: str | None = None,
-) -> RawProjectDetails: ...
-
-
-@typing.overload
-def parse_details(
-    content_type: str,
-    data: str,
-    *,
-    name: str | None = None,
-    request_url: str,
-) -> RawProjectDetails: ...
+def _project_name_from_url(url: str) -> str:
+    path = urllib.parse.urlsplit(url).path
+    return path.removesuffix("/").rpartition("/")[-1]
 
 
 def parse_details(
     content_type: str,
-    data: str,
+    data: str | bytes,
     *,
     name: str | None = None,
     request_url: str | None = None,
-) -> RawProjectDetails:
+) -> ProjectDetails:
     """Parse the project details response from an index server based on *content_type*.
 
     Either *name* or *request_url* must be provided in order to have the
-    project name for an HTML response. If *request_url* is provided then the
-    last portion of the URL is used for the project name.
+    project name for an HTML response. If only *request_url* is provided, the
+    last portion of the URL is used for the project name. JSON responses
+    supply their own name, so neither argument is required for JSON.
 
-    If the content type is :data:`ACCEPT_JSON_V1` then the data string is
-    deserialized as JSON. If the content type is from :data:`ACCEPT_HTML` then
-    the HTML is parsed and the data is converted to the appropriate JSON
-    representation. All other content types raise :exc:`InvalidContentType`.
+    If the content type is :data:`ACCEPT_JSON_V1` then the data is deserialized
+    as JSON. If the content type is from :data:`ACCEPT_HTML` then the HTML is
+    parsed into the same representation. All other content types raise
+    :exc:`InvalidContentType`.
 
-    When invalid data is detected while parsing HTML,
-    :exc:`InvalidHTMLAttributeValue` is raised. Attempts are made, though, to
-    accept non-standard but unambiguous results (.e.g, the data-core-metadata
-    attribute being specified with no value).
+    *data* can be text or bytes. HTML bytes are decoded using the charset
+    in *content_type*, or UTF-8 if no charset is specified.
 
-    Some normalization is done regardless of the content type. The 'name' key
-    is made canonical. If *request_url* -- which is expected to be the URL used
-    to make the request -- is provided then the 'url' key is used to make
-    sure the URL provided is absolute. If either the 'core-metadata' or
-    'dist-info-metadata' key is set and the other is not then the unset key is
-    filled with the other's value. Any dictionaries containing hash algorithm
-    names as keys will have those name lowercased.
+    HTML attributes are converted during parsing; malformed attributes may
+    raise :exc:`InvalidHTMLAttributeValue`. Non-standard but unambiguous
+    values, such as a bare ``data-core-metadata`` attribute, are accepted.
+    The API version is checked upfront. The returned :class:`ProjectDetails`
+    validates field types and normalizes values when accessed.
+    Relative file URLs are resolved against the HTML ``<base>`` URL if present,
+    or *request_url* otherwise. A relative HTML ``<base>`` URL is itself
+    resolved against *request_url* when provided.
     """
-    if not name and not request_url:
-        raise TypeError("expected either 'name' or request_url to be provided")
-    base_url = request_url
-    cleaned_content_type = _normalize_content_type(content_type)
-    project_details: RawProjectDetails
+    header = _parse_content_type(content_type)
+    cleaned_content_type = header.get_content_type()
     if cleaned_content_type == ACCEPT_JSON_V1:
-        project_details = json.loads(data)
-    elif cleaned_content_type not in ACCEPT_HTML_VALUES:
+        return ProjectDetails(request_url, _load_json(data))
+    if cleaned_content_type not in ACCEPT_HTML_VALUES:
         raise InvalidContentType(content_type)
-    else:
-        with contextlib.closing(_RawProjectDetailsHTMLParser()) as parser:
-            parser.feed(data)
-        meta = typing.cast("_RawProjectMeta", {"api-version": parser.api_version})
+    if not name and not request_url:
+        raise TypeError("expected either 'name' or 'request_url' for an HTML response")
+    with contextlib.closing(_ProjectDetailsHTMLParser()) as parser:
+        parser.feed(_decode_html(data, header))
+    if not name:
+        assert request_url is not None
+        name = _project_name_from_url(request_url)
 
-        if name:
-            project_name = name
-        else:
-            # request_url is guaranteed to be a string if 'name' is not set.
-            path = typing.cast("str", urllib.parse.urlsplit(request_url).path)
-            project_name = path.removesuffix("/").rpartition("/")[-1]
+    base_url = request_url
+    if parser.base_url:
+        base_url = parser.base_url
+        if request_url:
+            base_url = urllib.parse.urljoin(request_url, base_url)
 
-        if parser.base_url:
-            base_url = parser.base_url
-
-        project_details = {
-            "meta": meta,
-            "name": utils.canonicalize_name(project_name),
+    return ProjectDetails(
+        base_url,
+        {
+            "meta": {"api-version": parser.api_version},
+            "name": name,
             "files": parser.files,
-        }
-
-        if parser.status:
-            project_details.setdefault("project-status", {})["status"] = typing.cast(
-                "_PROJECT_STATUSES", parser.status
-            )
-
-        if parser.status_reason is not None:
-            project_details.setdefault("project-status", {})["reason"] = (
-                parser.status_reason
-            )
-
-    project_details["name"] = utils.canonicalize_name(project_details["name"])
-    for file in project_details["files"]:
-        for keys_with_hash_dicts in ["core-metadata", "dist-info-metadata", "hashes"]:
-            hashes = file.get(keys_with_hash_dicts, {})
-            if not isinstance(hashes, dict):
-                continue
-            for key in list(hashes.keys()):
-                value = hashes.pop(key)
-                hashes[key.lower()] = value
-
-        if "core-metadata" in file and "dist-info-metadata" not in file:
-            file["dist-info-metadata"] = file["core-metadata"]
-        elif "dist-info-metadata" in file and "core-metadata" not in file:
-            file["core-metadata"] = file["dist-info-metadata"]
-
-        # XXX check file["url"] exists
-        if base_url and not file["url"].startswith(("http://", "https://", "file://")):
-            file["url"] = urllib.parse.urljoin(base_url, file["url"])
-
-    return project_details
+            "project-status": parser.project_status,
+        },
+    )
