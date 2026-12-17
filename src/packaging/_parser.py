@@ -151,6 +151,15 @@ def _parse_requirement_details(
 
         url_start = tokenizer.position
         url = tokenizer.expect("URL", expected="URL after @").text
+        scheme, separator, rest = url.partition("://")
+        if separator and scheme.lower() != "file":
+            authority = rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+            if not authority:
+                tokenizer.raise_syntax_error(
+                    "Expected URL with a host after @",
+                    span_start=url_start,
+                    span_end=url_start + len(url),
+                )
         if tokenizer.check("END", peek=True):
             return (url, specifier, marker)
 
