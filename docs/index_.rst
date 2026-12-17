@@ -18,15 +18,15 @@ Usage
     >>> import requests
     >>> response = requests.get("https://pypi.org/simple/", headers={"ACCEPT": ACCEPT})
     >>> project_list = parse_list(response.headers["content-type"], response.text)
-    >>> len(project_list["projects"]) > 900_000
+    >>> len(project_list.projects) > 900_000
     True
 
 
 Reference
 ---------
 
-High Level Interface
-''''''''''''''''''''
+Content Types
+'''''''''''''
 
 .. autodata:: packaging.index.ACCEPT_JSON_V1
 
@@ -36,22 +36,36 @@ High Level Interface
 
 .. autofunction:: packaging.index.is_supported_content_type
 
-
-Low Level Interface
-'''''''''''''''''''
-
-.. autoclass:: packaging.index.RawProjectList
-    :exclude-members: __init__, __new__
-
-.. autoclass:: packaging.index.RawProjectDetails
-    :exclude-members: __init__, __new__
-
-.. autoclass:: packaging.index.RawProjectDetailsFile
-    :exclude-members: __init__, __new__
+Parsing Responses
+'''''''''''''''''
 
 .. autofunction:: packaging.index.parse_list
 
 .. autofunction:: packaging.index.parse_details
+
+
+Response Objects
+''''''''''''''''
+
+.. autoclass:: packaging.index.ProjectList
+    :members:
+    :inherited-members:
+
+.. autoclass:: packaging.index.ProjectListDetails
+    :members:
+
+.. autoclass:: packaging.index.ProjectDetails
+    :members:
+    :inherited-members:
+
+.. autoclass:: packaging.index.ProjectDetailsFile
+    :members:
+
+.. autoclass:: packaging.index.ProjectDetailsStatus
+    :members:
+
+.. autoclass:: packaging.index.ProjectStatus
+    :members:
 
 
 Exceptions
@@ -63,5 +77,11 @@ Exceptions
 .. autoclass:: packaging.index.InvalidContentType
     :members:
 
+.. autoclass:: packaging.index.InvalidData
+    :members:
+
 .. autoclass:: packaging.index.InvalidHTMLAttributeValue
+    :members:
+
+.. autoclass:: packaging.index.InvalidJSON
     :members:
