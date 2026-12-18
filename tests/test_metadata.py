@@ -1270,8 +1270,16 @@ class TestMetadataWriting:
             "\nlicense: Hello\n         World🐍\n\n".encode()
         )
 
-    @pytest.mark.parametrize("fold", ["\n ", "\n\t", "\n        ", "\r\n "])
-    def test_folded_license_round_trip(self, fold: str) -> None:
+    @pytest.mark.parametrize(
+        ("fold", "written_fold"),
+        [
+            ("\n ", "\n "),
+            ("\n\t", "\n\t"),
+            ("\n        ", "\n        "),
+            ("\r\n ", "\n "),
+        ],
+    )
+    def test_folded_license_round_trip(self, fold: str, written_fold: str) -> None:
         original = (
             "Metadata-Version: 2.4\nName: foo\nVersion: 1.0\n"
             "License: This software may only be obtained by sending the"
@@ -1279,10 +1287,15 @@ class TestMetadataWriting:
         )
         raw, unparsed = metadata.parse_email(original)
         assert not unparsed
+        assert raw["license"] == (
+            f"This software may only be obtained by sending the{fold}author a postcard."
+        )
 
         written = metadata.Metadata.from_raw(raw).as_rfc822().as_string()
-        expected = raw["license"].replace("\r\n", "\n")
-        assert metadata.parse_email(written)[0]["license"] == expected
+        assert metadata.parse_email(written)[0]["license"] == (
+            "This software may only be obtained by sending the"
+            f"{written_fold}author a postcard."
+        )
 
     def test_large(self) -> None:
         meta = metadata.Metadata.from_raw(
