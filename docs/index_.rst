@@ -28,11 +28,13 @@ Reference
 Content Types
 '''''''''''''
 
+.. autodata:: packaging.index.ACCEPT
+
 .. autodata:: packaging.index.ACCEPT_JSON_V1
 
 .. autodata:: packaging.index.ACCEPT_HTML
 
-.. autodata:: packaging.index.ACCEPT
+.. autodata:: packaging.index.ACCEPT_HTML_VALUES
 
 .. autofunction:: packaging.index.is_supported_content_type
 
