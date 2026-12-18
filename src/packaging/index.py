@@ -203,6 +203,7 @@ class ProjectListDetails(_ProjectData):
     """
 
     def __init__(self, json_data: Mapping[str, object], api_version: str) -> None:
+        """Initialize from entry data and the containing list's API version."""
         super().__init__(json_data, api_version)
 
     # 1.0
@@ -222,6 +223,7 @@ class ProjectList(_ProjectData):
     """
 
     def __init__(self, json_data: Mapping[str, object]) -> None:
+        """Initialize from list JSON, reading the API version from its metadata."""
         super().__init__(json_data)
 
     # 1.0
@@ -260,6 +262,7 @@ class ProjectDetailsFile(_ProjectData):
     def __init__(
         self, base_url: str | None, json_data: Mapping[str, object], api_version: str
     ) -> None:
+        """Initialize from file data, its base URL, and the project's API version."""
         self._base_url = base_url
         super().__init__(json_data, api_version)
 
@@ -432,12 +435,13 @@ class ProjectDetailsStatus(_ProjectData):
     """
 
     def __init__(self, json_data: Mapping[str, object], api_version: str) -> None:
+        """Initialize from status data and the containing project's API version."""
         super().__init__(json_data, api_version)
 
     # 1.4
     @functools.cached_property
     def status(self) -> ProjectStatus:
-        """The reported status, or :attr:`ProjectStatus.ACTIVE` if not specified."""
+        """The reported status, defaulting to :class:`ProjectStatus`.ACTIVE."""
         if (status := self._get_value("status", str)) is None:
             return ProjectStatus.ACTIVE
         try:
@@ -461,6 +465,10 @@ class ProjectDetails(_ProjectData):
     _url: str | None
 
     def __init__(self, url: str | None, json_data: Mapping[str, object]) -> None:
+        """Initialize from project JSON and an optional file URL base.
+
+        The API version is read from the JSON metadata.
+        """
         self._url = url
         super().__init__(json_data)
 
@@ -546,12 +554,12 @@ class _ProjectMetaHTMLParser(html.parser.HTMLParser):
         elif tag == "meta":
             attributes = dict(attrs)
             if (name := attributes.get("name")) and name.startswith("pypi:"):
-                if (content := attributes.get("content")) is None:
-                    raise InvalidHTMLAttributeValue("meta", "content", content)
-                self._handle_pypi_meta(name, content)
+                self._handle_pypi_meta(name, attributes.get("content"))
 
-    def _handle_pypi_meta(self, name: str, content: str) -> None:
+    def _handle_pypi_meta(self, name: str, content: str | None) -> None:
         if name == "pypi:repository-version":
+            if content is None:
+                raise InvalidHTMLAttributeValue("meta", "content", content)
             self.api_version = content
 
     def handle_data(self, data: str) -> None:
@@ -564,12 +572,19 @@ class _ProjectListHTMLParser(_ProjectMetaHTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.names = []
+        self._has_href = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        super().handle_starttag(tag, attrs)
+        if tag == "a":
+            self._has_href = any(attr == "href" and value for attr, value in attrs)
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "a":
-            if data := self.data.strip():
+            if self._has_href and (data := self.data.strip()):
                 self.names.append(data)
             self.data = ""
+            self._has_href = False
 
 
 def _parse_content_type(content_type: str) -> email.message.EmailMessage:
@@ -644,11 +659,15 @@ class _ProjectDetailsHTMLParser(_ProjectMetaHTMLParser):
     def _new_file() -> dict[str, object]:
         return {"url": "", "hashes": {}}
 
-    def _handle_pypi_meta(self, name: str, content: str) -> None:
+    def _handle_pypi_meta(self, name: str, content: str | None) -> None:
         match name:
             case "pypi:project-status":
+                if content is None:
+                    raise InvalidHTMLAttributeValue("meta", "content", content)
                 self.project_status["status"] = content.lower()
             case "pypi:project-status-reason":
+                if content is None:
+                    raise InvalidHTMLAttributeValue("meta", "content", content)
                 self.project_status["reason"] = content
             case _:
                 super()._handle_pypi_meta(name, content)
@@ -709,15 +728,17 @@ class _ProjectDetailsHTMLParser(_ProjectMetaHTMLParser):
                             raise InvalidHTMLAttributeValue("a", attr, value)
                         self.current_file["provenance"] = value
         elif tag == "base":
-            for attr, value in attrs:
-                if attr == "href":
-                    self.base_url = value
-                    break
+            if self.base_url is None:
+                for attr, value in attrs:
+                    if attr == "href":
+                        self.base_url = value or ""
+                        break
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "a":
-            self.current_file["filename"] = self.data.strip()
-            self.files.append(self.current_file)
+            if self.current_file["url"]:
+                self.current_file["filename"] = self.data.strip()
+                self.files.append(self.current_file)
             self.data = ""
             self.current_file = self._new_file()
 
