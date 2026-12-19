@@ -736,6 +736,56 @@ class TestMarker:
         with pytest.raises(UndefinedComparison):
             marker.evaluate(environment, context="lock_file")
 
+    @pytest.mark.parametrize(
+        ("marker_string", "environment", "expected"),
+        [
+            # Default (metadata) context, where extra is a plain string.
+            ("extra == os_name", {"extra": "posix", "os_name": "posix"}, True),
+            ("extra == os_name", {"extra": "posix", "os_name": "nt"}, False),
+            ("os_name == extra", {"extra": "posix", "os_name": "posix"}, True),
+            ("os_name == extra", {"extra": "posix", "os_name": "nt"}, False),
+            # The non-extra side is canonicalized as an extra name.
+            (
+                "extra == os_name",
+                {"extra": "my-extra", "os_name": "My_Extra"},
+                True,
+            ),
+            # Against a version marker the comparison stays an extra-name
+            # comparison, not a version comparison: "3.12" vs "3.12.0" is
+            # not equal here, unlike python_version == "3.12.0".
+            (
+                "python_version == extra",
+                {"python_version": "3.12", "extra": "3.12.0"},
+                False,
+            ),
+            (
+                "extra == python_version",
+                {"python_version": "3.12", "extra": "3.12.0"},
+                False,
+            ),
+        ],
+    )
+    def test_extra_compared_to_variable_in_metadata_context(
+        self,
+        marker_string: str,
+        environment: dict[str, str],
+        expected: bool,
+    ) -> None:
+        marker = Marker(marker_string)
+        assert marker.evaluate(environment) is expected
+
+    @pytest.mark.parametrize("marker_string", ["extra == os_name", "os_name == extra"])
+    def test_extra_compared_to_non_string_variable_names_the_offender(
+        self, marker_string: str
+    ) -> None:
+        marker = Marker(marker_string)
+        environment = {"extra": "posix", "os_name": {"gpu"}}
+        with pytest.raises(
+            UndefinedComparison,
+            match=r"Marker 'os_name' must be a string, not \{'gpu'\}\.",
+        ):
+            marker.evaluate(environment, context="lock_file")
+
     def test_nested_extra_str_normalization(self) -> None:
         marker = Marker(
             '(extra == "Foo_Bar" or extra == "Baz") and python_version >= "3"'
