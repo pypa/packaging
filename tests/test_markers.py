@@ -695,16 +695,19 @@ class TestMarker:
                 {"extra": {"posix", "gpu"}, "os_name": "posix"},
                 False,
             ),
-            # A variable can be the membership operand of a set-valued marker.
+            # A variable cannot be the membership operand of a set-valued
+            # marker: the rules require a string literal on the left, so
+            # this unsupported comparison is false even when the value
+            # matches, and ``not in`` is false too.
             (
                 "os_name in extras",
-                {"os_name": "GPU", "extras": {"gpu"}},
-                True,
+                {"os_name": "posix", "extras": {"posix"}},
+                False,
             ),
             (
                 "os_name not in dependency_groups",
                 {"os_name": "gpu", "dependency_groups": {"cpu"}},
-                True,
+                False,
             ),
             # Neither operand is a variable: compare the literals directly
             # instead of looking one of them up in the environment.
