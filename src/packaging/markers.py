@@ -377,6 +377,104 @@ def _evaluate_markers(
             lhs, op, rhs = marker
 
             rhs_value: str | AbstractSet[str]
+            if isinstance(lhs, Value) and isinstance(rhs, Value):
+                # Neither operand is a variable, so there is no environment
+                # value to look up; compare the two literals directly.
+                groups[-1].append(_eval_op(lhs.value, op, rhs.value, key=""))
+                continue
+            if isinstance(lhs, Variable) and isinstance(rhs, Variable):
+                # Both operands are variables, so both resolve to their
+                # environment values. Comparing against the right-hand
+                # variable's name instead would make
+                # ``os_name == sys_platform`` test whether ``os_name`` is the
+                # literal string ``"sys_platform"``.
+                lhs_key = lhs.value
+                rhs_key = rhs.value
+                lhs_value = _lookup_environment(environment, lhs_key)
+                rhs_value = _lookup_environment(environment, rhs_key)
+
+                if rhs_key in MARKERS_ALLOWING_SET:
+                    if op.serialize() not in {"in", "not in"}:
+                        raise UndefinedComparison(
+                            f"Set-valued marker {rhs_key!r} can only be used "
+                            f'with the membership form (e.g. "<name>" in '
+                            f"{rhs_key}); it cannot appear on the right-hand "
+                            f"side of {op.serialize()!r}."
+                        )
+                    if not isinstance(lhs_value, str):
+                        raise UndefinedComparison(
+                            f"Marker {lhs_key!r} must be a string, not {lhs_value!r}."
+                        )
+                    lhs_value, rhs_value = _normalize(lhs_value, rhs_value, key=rhs_key)
+                    groups[-1].append(_eval_op(lhs_value, op, rhs_value, key=rhs_key))
+                    continue
+
+                if lhs_key in MARKERS_ALLOWING_SET:
+                    raise UndefinedComparison(
+                        f"Set-valued marker {lhs_key!r} can only be used "
+                        f'with the membership form (e.g. "<name>" in '
+                        f"{lhs_key}); it cannot appear on the left-hand "
+                        f"side of {op.serialize()!r}."
+                    )
+
+                if lhs_key == "extra" or rhs_key == "extra":
+                    # A set of selected extras compares set-wide against the
+                    # other variable's value, canonicalized as an extra name.
+                    if lhs_key == "extra" and isinstance(lhs_value, AbstractSet):
+                        if not isinstance(rhs_value, str):
+                            raise UndefinedComparison(
+                                f"Marker {rhs_key!r} must be a string, "
+                                f"not {rhs_value!r}."
+                            )
+                        groups[-1].append(
+                            _eval_extra_set(lhs_value, op, canonicalize_name(rhs_value))
+                        )
+                        continue
+                    if rhs_key == "extra" and isinstance(rhs_value, AbstractSet):
+                        if not isinstance(lhs_value, str):
+                            raise UndefinedComparison(
+                                f"Marker {lhs_key!r} must be a string, "
+                                f"not {lhs_value!r}."
+                            )
+                        groups[-1].append(
+                            _eval_extra_set(rhs_value, op, canonicalize_name(lhs_value))
+                        )
+                        continue
+                    if not isinstance(lhs_value, str) or not isinstance(rhs_value, str):
+                        raise UndefinedComparison(
+                            "Marker 'extra' must be a string, not "
+                            f"{lhs_value if lhs_key == 'extra' else rhs_value!r}."
+                        )
+                    # Canonicalize the non-extra side as an extra name, the
+                    # way a quoted literal is canonicalized at parse time.
+                    if lhs_key == "extra":
+                        rhs_value = canonicalize_name(rhs_value)
+                    else:
+                        lhs_value = canonicalize_name(lhs_value)
+                    groups[-1].append(_eval_op(lhs_value, op, rhs_value, key="extra"))
+                    continue
+
+                if not isinstance(lhs_value, str):
+                    raise UndefinedComparison(
+                        f"Marker {lhs_key!r} must be a string, not {lhs_value!r}."
+                    )
+                if not isinstance(rhs_value, str):
+                    raise UndefinedComparison(
+                        f"Marker {rhs_key!r} must be a string, not {rhs_value!r}."
+                    )
+                # Version semantics apply when either side is a version
+                # marker; _eval_op builds the specifier from the right-hand
+                # value, so the operator direction is preserved either way.
+                environment_key = (
+                    lhs_key if lhs_key in MARKERS_REQUIRING_VERSION else rhs_key
+                )
+                lhs_value, rhs_value = _normalize(
+                    lhs_value, rhs_value, key=environment_key
+                )
+                groups[-1].append(
+                    _eval_op(lhs_value, op, rhs_value, key=environment_key)
+                )
+                continue
             if isinstance(lhs, Variable):
                 environment_key = lhs.value
                 lhs_value = _lookup_environment(environment, environment_key)
