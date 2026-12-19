@@ -440,13 +440,24 @@ def _evaluate_markers(
                             _eval_extra_set(rhs_value, op, canonicalize_name(lhs_value))
                         )
                         continue
-                    if not isinstance(lhs_value, str) or not isinstance(rhs_value, str):
+                    if not isinstance(lhs_value, str):
                         raise UndefinedComparison(
-                            "Marker 'extra' must be a string, not "
-                            f"{lhs_value if lhs_key == 'extra' else rhs_value!r}."
+                            f"Marker {lhs_key!r} must be a string, "
+                            f"not {lhs_value!r}."
+                        )
+                    if not isinstance(rhs_value, str):
+                        raise UndefinedComparison(
+                            f"Marker {rhs_key!r} must be a string, "
+                            f"not {rhs_value!r}."
                         )
                     # Canonicalize the non-extra side as an extra name, the
                     # way a quoted literal is canonicalized at parse time.
+                    # This also applies when the other side is a version
+                    # marker: the comparison is against an extra name (the
+                    # extra value itself is already canonicalized by
+                    # _prepare_extra), so version semantics do not apply --
+                    # e.g. python_version "3.12" does not equal extra
+                    # "3.12.0", it compares "3-12" with "3-12-0".
                     if lhs_key == "extra":
                         rhs_value = canonicalize_name(rhs_value)
                     else:
