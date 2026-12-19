@@ -401,12 +401,14 @@ def _evaluate_markers(
                             f"{rhs_key}); it cannot appear on the right-hand "
                             f"side of {op.serialize()!r}."
                         )
-                    if not isinstance(lhs_value, str):
-                        raise UndefinedComparison(
-                            f"Marker {lhs_key!r} must be a string, not {lhs_value!r}."
-                        )
-                    lhs_value, rhs_value = _normalize(lhs_value, rhs_value, key=rhs_key)
-                    groups[-1].append(_eval_op(lhs_value, op, rhs_value, key=rhs_key))
+                    # The marker comparison rules require a string literal
+                    # on the left of ``in``/``not in`` for set-valued
+                    # fields, so a variable there is an unsupported
+                    # comparison. Lock-file tools treat those as false
+                    # rather than letting an environment field select a
+                    # dependency by matching an extra name. Quoted names
+                    # take the literal path below.
+                    groups[-1].append(False)
                     continue
 
                 if lhs_key in MARKERS_ALLOWING_SET:
@@ -442,13 +444,11 @@ def _evaluate_markers(
                         continue
                     if not isinstance(lhs_value, str):
                         raise UndefinedComparison(
-                            f"Marker {lhs_key!r} must be a string, "
-                            f"not {lhs_value!r}."
+                            f"Marker {lhs_key!r} must be a string, not {lhs_value!r}."
                         )
                     if not isinstance(rhs_value, str):
                         raise UndefinedComparison(
-                            f"Marker {rhs_key!r} must be a string, "
-                            f"not {rhs_value!r}."
+                            f"Marker {rhs_key!r} must be a string, not {rhs_value!r}."
                         )
                     # Canonicalize the non-extra side as an extra name, the
                     # way a quoted literal is canonicalized at parse time.
