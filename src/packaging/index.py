@@ -5,16 +5,17 @@ import enum
 # Make sure anyone importing this module just for the 'Accept' header values
 # doesn't pay an unnecessary import penalty for other code.
 __lazy_modules__ = {
+    "collections.abc",
     "contextlib",
     "datetime",
     "email.message",
     "hashlib",
     "json",
     "urllib.parse",
-    f"{__spec__.parent}.utils",
+    f"{__spec__.parent}",
 }
 import contextlib
-import datetime as dt
+import datetime
 import email.message
 import functools  # Decorators used on methods.
 import hashlib
@@ -388,7 +389,7 @@ class ProjectDetailsFile(_ProjectData):
 
     # 1.1
     @functools.cached_property
-    def upload_time(self) -> dt.datetime | None:
+    def upload_time(self) -> datetime.datetime | None:
         """The UTC upload time of the file.
 
         If the format does not match "%Y-%m-%dT%H:%M:%S.%fZ" or
@@ -406,8 +407,8 @@ class ProjectDetailsFile(_ProjectData):
         else:
             datetime_format = "%Y-%m-%dT%H:%M:%SZ"
         try:
-            return dt.datetime.strptime(raw_datetime, datetime_format).replace(
-                tzinfo=dt.timezone.utc
+            return datetime.datetime.strptime(raw_datetime, datetime_format).replace(
+                tzinfo=datetime.timezone.utc
             )
         except ValueError as exc:
             raise InvalidData("Invalid upload-time format") from exc
@@ -727,12 +728,11 @@ class _ProjectDetailsHTMLParser(_ProjectMetaHTMLParser):
                         if value is None:
                             raise InvalidHTMLAttributeValue("a", attr, value)
                         self.current_file["provenance"] = value
-        elif tag == "base":
-            if self.base_url is None:
-                for attr, value in attrs:
-                    if attr == "href":
-                        self.base_url = value or ""
-                        break
+        elif tag == "base" and self.base_url is None:
+            for attr, value in attrs:
+                if attr == "href":
+                    self.base_url = value or ""
+                    break
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "a":
