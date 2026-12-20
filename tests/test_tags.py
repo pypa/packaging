@@ -540,6 +540,62 @@ class TestMacOSPlatforms:
             assert "macosx_12_0_arm64" in platforms
             assert "macosx_12_0_universal2" in platforms
 
+    def test_macos_26_skips_missing_versions(self) -> None:
+        # Apple jumped from macOS 15 to macOS 26; macOS 16-25 never existed.
+        platforms = list(tags.mac_platforms((26, 0), "arm64"))
+        assert platforms[:6] == [
+            "macosx_26_0_arm64",
+            "macosx_26_0_universal2",
+            "macosx_15_0_arm64",
+            "macosx_15_0_universal2",
+            "macosx_14_0_arm64",
+            "macosx_14_0_universal2",
+        ]
+        assert platforms[-1] == "macosx_10_4_universal2"
+        assert not any(
+            p.startswith(f"macosx_{major}_")
+            for p in platforms
+            for major in range(16, 26)
+        )
+
+        platforms = list(tags.mac_platforms((26, 0), "x86_64"))
+        assert "macosx_26_0_x86_64" in platforms
+        assert "macosx_15_0_x86_64" in platforms
+        assert not any(
+            p.startswith(f"macosx_{major}_")
+            for p in platforms
+            for major in range(16, 26)
+        )
+
+    @pytest.mark.parametrize("version", [(16, 0), (20, 0), (25, 3)])
+    def test_macos_missing_version_requested(
+        self, version: tags.AppleVersion
+    ) -> None:
+        # macOS 16-25 never existed, so no tags should be yielded for the
+        # requested version; only for the versions that actually preceded it.
+        platforms = list(tags.mac_platforms(version, "arm64"))
+        assert platforms[:2] == [
+            "macosx_15_0_arm64",
+            "macosx_15_0_universal2",
+        ]
+        assert platforms[-1] == "macosx_10_4_universal2"
+        assert not any(
+            p.startswith(f"macosx_{major}_")
+            for p in platforms
+            for major in range(16, 26)
+        )
+
+    def test_macos_27_includes_26(self) -> None:
+        platforms = list(tags.mac_platforms((27, 0), "arm64"))
+        assert platforms[:6] == [
+            "macosx_27_0_arm64",
+            "macosx_27_0_universal2",
+            "macosx_26_0_arm64",
+            "macosx_26_0_universal2",
+            "macosx_15_0_arm64",
+            "macosx_15_0_universal2",
+        ]
+
     def test_no_mac_ver_when_both_args_given(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
