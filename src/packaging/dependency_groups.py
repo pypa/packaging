@@ -80,11 +80,14 @@ class CyclicDependencyGroup(ValueError):
     # Support pickling; ``args`` does not match ``__init__``'s signature.
     def __reduce__(
         self,
-    ) -> tuple[type[CyclicDependencyGroup], tuple[str, str, str, tuple[str, ...]]]:
-        return (
-            self.__class__,
-            (self.requested_group, self.group, self.include_group, self._via),
-        )
+    ) -> tuple[
+        type[CyclicDependencyGroup],
+        tuple[str, str, str] | tuple[str, str, str, tuple[str, ...]],
+    ]:
+        args = (self.requested_group, self.group, self.include_group)
+        if self._via:
+            return self.__class__, (*args, self._via)
+        return self.__class__, args
 
 
 # in the PEP 735 spec, the tables in dependency group lists were described as

@@ -355,6 +355,18 @@ def test_cyclic_include_self_with_unnormalized_spelling(
     )
 
 
+class _LegacyCycle(CyclicDependencyGroup):
+    def __init__(self, requested_group: str, group: str, include_group: str) -> None:
+        super().__init__(requested_group, group, include_group)
+
+
+def test_cyclic_include_pickle_subclass() -> None:
+    exc = _LegacyCycle("group1", "group2", "group1")
+    copy = pickle.loads(pickle.dumps(exc))
+    assert isinstance(copy, _LegacyCycle)
+    assert str(copy) == str(exc)
+
+
 def test_cyclic_include_pickle_roundtrip() -> None:
     exc = CyclicDependencyGroup("group1", "group2", "group1")
     copy = pickle.loads(pickle.dumps(exc))
