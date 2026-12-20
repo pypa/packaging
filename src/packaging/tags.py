@@ -724,6 +724,10 @@ def mac_platforms(
           compatibility
 
     .. versionadded:: 20.0
+
+    .. versionchanged:: 26.5
+        Tags for macOS 16 through 25 are no longer yielded; Apple renumbered
+        macOS from 15 to 26, so those versions never existed.
     """
     if version is None or arch is None:
         version_str, _, cpu_arch = platform.mac_ver()
@@ -765,6 +769,11 @@ def mac_platforms(
         # number.   The minor versions are now the midyear updates.
         minor_version = 0
         for major_version in range(version[0], 10, -1):
+            # In 2025, Apple renumbered all its platforms to version 26.
+            # macOS jumped from 15 to 26, skipping every major version in
+            # between. No platform tags can exist for those versions.
+            if 15 < major_version < 26:
+                continue
             compat_version = major_version, minor_version
             binary_formats = _mac_binary_formats(compat_version, arch)
             for binary_format in binary_formats:
