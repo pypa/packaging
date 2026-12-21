@@ -48,6 +48,31 @@ And a simpler functional interface which responds with strings:
     >>> resolve_dependency_groups(groups, "test")
     ('pytest', 'coverage')
 
+Group names
+-----------
+
+Both interfaces normalize group names for lookup, including names in
+``include-group`` directives. They lowercase names and replace each run of
+hyphens, underscores, or periods with a single hyphen.
+
+.. doctest::
+
+    >>> from packaging.dependency_groups import resolve_dependency_groups
+    >>> groups = {"Doc_Tests": ["pytest"], "ci": [{"include-group": "doc.tests"}]}
+    >>> resolve_dependency_groups(groups, "doc-tests")
+    ('pytest',)
+    >>> resolve_dependency_groups(groups, "ci")
+    ('pytest',)
+
+The resolver checks for duplicate names across the entire table after
+normalization. For example, defining both ``Doc_Tests`` and ``doc.tests`` produces a
+:class:`DuplicateGroupNames` error even when resolving an unrelated group.
+
+Successful resolution does not establish that a group name is valid under the
+:ref:`dependency groups specification <pypug:dependency-groups>`. The resolver
+currently accepts names containing spaces, so callers that need to check the
+syntax should validate the original names before normalization.
+
 Reference
 ---------
 
