@@ -44,6 +44,13 @@ repos:
           - 'typing_extensions>=4.16.0'
           - httpx
 
+  - repo: https://github.com/pyrefly-org/pyrefly-pre-commit
+    rev: e75cb0d2b7ba6fb6f774954f08f6e2a45dc6cf1d  # frozen: 1.5.3
+    hooks:
+      - id: pyrefly-coverage-check
+        files: ^src/
+        args: [--public-only, src/packaging]
+
   - repo: https://github.com/crate-ci/typos
     rev: 276087d9a4f06398b3e04825487805e2d7375888  # frozen: v1.52.2
     hooks:
