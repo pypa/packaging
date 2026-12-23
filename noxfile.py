@@ -150,6 +150,7 @@ class Project:
     pytest_args: tuple[str, ...] = ()
     extra_env: dict[str, str | None] | None = None
     date_limit: bool = False
+    isolated_home: bool = False
 
 
 PROJECTS = {
@@ -159,14 +160,18 @@ PROJECTS = {
         date_limit=True,
     ),
     "build": Project(
-        "https://github.com/pypa/build/archive/refs/tags/1.5.0.tar.gz",
-        date_limit=True,
+        "https://github.com/pypa/build/archive/refs/tags/1.6.1.tar.gz",
+        # The fixture treats newer hook warnings as errors.
+        install=("-e.", "--group=test", "pyproject-hooks<1.3"),
     ),
     "setuptools": Project(
         "https://github.com/pypa/setuptools/archive/refs/tags/v82.0.0.tar.gz",
         install=("-e.[test,cover]",),
         swap=("setuptools/_vendor/packaging",),
         pytest_args=(
+            # Performance comparisons require a Git checkout.
+            "-p",
+            "no:perf",
             "-k",
             "not test_editable_install and not test_editable_with_pyproject",
         ),
@@ -200,6 +205,13 @@ PROJECTS = {
         # twine keeps its test deps in tox.ini rather than a [test] extra.
         install=("-e.", "pretend", "pytest", "pytest-socket", "coverage"),
         install_env={"SETUPTOOLS_SCM_PRETEND_VERSION": "7.0.0"},
+        isolated_home=True,
+        extra_env={
+            "TWINE_PASSWORD": None,
+            "TWINE_USERNAME": None,
+            "TWINE_CONFIG_FILE": None,
+            "PYTHON_KEYRING_BACKEND": "keyring.backends.null.Keyring",
+        },
         # test_fails_rst_no_content expects an RST document with only a title
         # to render as empty, which readme_renderer 46 changed; unrelated to
         # packaging.
@@ -237,7 +249,8 @@ PROJECTS = {
     "tox": Project(
         "https://github.com/tox-dev/tox/archive/refs/tags/4.67.9.tar.gz",
         # argcomplete is an optional dep that several tests import at collection.
-        install=("-e.", "--group=test", "argcomplete"),
+        # The tox release after 4.68.3 should fix --discover for virtualenv 21.17.4+.
+        install=("-e.", "--group=test", "argcomplete", "virtualenv<21.17.4"),
         install_env={"SETUPTOOLS_SCM_PRETEND_VERSION": "4.67.9"},
         # packaging rejects the test's newline URL before tox's validation runs.
         pytest_args=(
@@ -257,6 +270,8 @@ PROJECTS = {
     ),
     "pdm": Project(
         "https://github.com/pdm-project/pdm/archive/refs/tags/2.29.7.tar.gz",
+        # Match pdm.lock when regenerating the release's shell completion scripts.
+        install=("-e.", "--group=test", "argcomplete==3.7.0"),
         install_env={"PDM_BUILD_SCM_VERSION": "2.29.7"},
         pytest_args=("-m", "not network and not integration"),
     ),
@@ -330,16 +345,6 @@ def downstream(session: nox.Session, project: str) -> None:
         session.env["UV_EXCLUDE_NEWER"] = PYTEST_910_CUTOFF
         session.env["PIP_UPLOADED_PRIOR_TO"] = PYTEST_910_CUTOFF
 
-    # nox points TMPDIR inside this git checkout, so downstream tools that walk up
-    # the tree (hatchling's VCS sdist builder, tox/pdm config discovery) find
-    # packaging's own repo metadata and misbehave. Keep the test temp dir outside.
-    test_env: dict[str, str | None] = {
-        "FORCE_COLOR": None,
-        "TMPDIR": tempfile.mkdtemp(prefix="downstream-"),
-    }
-    if cfg.extra_env:
-        test_env |= cfg.extra_env
-
     session.install(*cfg.install, env=cfg.install_env)
 
     if project == "pip":
@@ -361,7 +366,21 @@ def downstream(session: nox.Session, project: str) -> None:
         shutil.copytree(pkg_dir, repl_dir)
 
     session.run(*pip_cmd, "list")
-    session.run("pytest", *cfg.pytest_args, *session.posargs, env=test_env)
+    # Keep test-created projects outside this checkout's VCS and tool configuration.
+    with tempfile.TemporaryDirectory(prefix="downstream-") as test_tmp:
+        test_env: dict[str, str | None] = {
+            "FORCE_COLOR": None,
+            "NO_COLOR": None,
+            "TMPDIR": test_tmp,
+        }
+        if cfg.isolated_home:
+            # Match the downstream suite's clean home without reading host credentials.
+            home = Path(test_tmp) / "home"
+            home.mkdir()
+            test_env["HOME"] = str(home)
+        if cfg.extra_env:
+            test_env |= cfg.extra_env
+        session.run("pytest", *cfg.pytest_args, *session.posargs, env=test_env)
 
 
 @nox.session(python="3.10")
@@ -452,6 +471,14 @@ def release(session: nox.Session) -> None:
         external=True,
     )
     # fmt: on
+    release_sha = session.run(
+        "git",
+        "rev-parse",
+        f"{release_version}^{{commit}}",
+        silent=True,
+        external=True,
+    )
+    release_sha = "" if release_sha is None else release_sha.strip()
 
     # Prepare for development.
     _changelog_add_unreleased_title(file=changelog_file)
@@ -468,6 +495,10 @@ def release(session: nox.Session) -> None:
     session.log("Run the following to push changes and tag (assuming 'upstream')")
     print()
     print(f"  git push upstream main {release_version}")
+    print()
+    session.log("Then trigger the publish workflow with this release commit SHA:")
+    print()
+    print(f"  {release_sha}")
     print()
 
 
@@ -528,7 +559,7 @@ def update_licenses(session: nox.Session) -> None:
 
 
 @nox.session(default=False)
-@nox.parametrize("version", ["21.0", "24.0", "25.0", "26.0", "26.1"])
+@nox.parametrize("version", ["21.0", "24.0", "25.0", "26.0", "26.1", "26.2", "26.3"])
 def test_pickle(session: nox.Session, version: str) -> None:
     """
     Make sure pickles written by an older packaging release can be read

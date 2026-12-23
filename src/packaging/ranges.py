@@ -19,12 +19,16 @@ exists.
 
 from __future__ import annotations
 
+__lazy_modules__ = {"bisect", "copyreg", f"{__spec__.parent}._ranges"}
+
 import bisect
+import copyreg
 import enum
 import typing
 from typing import (
     TYPE_CHECKING,
     Any,
+    SupportsIndex,
     TypeVar,
 )
 
@@ -39,8 +43,9 @@ from ._ranges import (
     UpperBound,
     coerce_version,
     filter_by_ranges,
+    first_version_after_locals,
+    index_intervals,
     intersect_ranges,
-    least_version_above,
     matches_bounds_only,
     range_is_empty,
     ranges_are_disjoint,
@@ -52,7 +57,7 @@ from .version import Version
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
 
-    from ._ranges import Interval
+    from ._ranges import Interval, SearchBounds
     from .specifiers import SpecifierSet
 
 
@@ -326,11 +331,8 @@ def _canonical_floor(bounds: tuple[Interval, ...]) -> tuple[Interval, ...]:
 def _predecessor_boundary(version: Version) -> BoundaryVersion | None:
     """The boundary whose least successor is *version*, or ``None``.
 
-    Inverse of :func:`~packaging._ranges.least_version_above`. A plain version
-    that is exactly such a successor (``1.0a2.dev0`` sits just above
-    ``AFTER_POSTS(1.0a1)``) folds back to that boundary, so ``>=1.0a2.dev0`` and
-    ``>1.0a1`` share one form. The proposed boundary is confirmed by
-    round-tripping through ``least_version_above``.
+    For example, ``1.0a2.dev0`` sits just above ``AFTER_POSTS(1.0a1)``, so
+    ``>=1.0a2.dev0`` and ``>1.0a1`` share one form.
     """
     # Only a least successor carries a dev segment, so nothing else can fold.
     if version.dev is None:
@@ -359,7 +361,7 @@ def _predecessor_boundary(version: Version) -> BoundaryVersion | None:
         )
         candidate = BoundaryVersion(base, BoundaryKind.AFTER_LOCALS)
 
-    if candidate is not None and least_version_above(candidate) == version:
+    if candidate is not None and candidate.successor == version:
         return candidate
     return None
 
@@ -391,35 +393,62 @@ def _canonicalize(bounds: tuple[Interval, ...]) -> tuple[Interval, ...]:
     return tuple(result)
 
 
+# These filters are kept out of ``VersionRange._build``: generator closures
+# there would make its locals cell variables and slow down every call.
+def _filter_admit(
+    bounds: tuple[Interval, ...],
+    admit_arbitrary: bool,
+    prereleases_configured: bool | None,
+    admit: frozenset[str],
+) -> Iterator[str]:
+    """Drop admit literals the bounds already admit, except named pre-releases."""
+    for literal in admit:
+        parsed = coerce_version(literal)
+        if (
+            parsed is not None
+            and prereleases_configured is None
+            and parsed.is_prerelease
+        ) or not _struct_admits(bounds, admit_arbitrary, parsed):
+            yield literal
+
+
+def _filter_reject(
+    bounds: tuple[Interval, ...], admit_arbitrary: bool, reject: frozenset[str]
+) -> Iterator[str]:
+    """Drop reject literals the bounds do not admit anyway."""
+    for literal in reject:
+        if _struct_admits(bounds, admit_arbitrary, coerce_version(literal)):
+            yield literal
+
+
 def _struct_admits(
-    bounds: tuple[Interval, ...], admit_arbitrary: bool, literal: str
+    bounds: tuple[Interval, ...], admit_arbitrary: bool, parsed: Version | None
 ) -> bool:
-    """True when the bounds (plus arbitrary admission) admit ``literal``.
+    """True when the bounds (plus arbitrary admission) admit the parsed version.
 
     Skips the explicit admit/reject sets, which the caller layers on top. A
     non-version string matches via ``admit_arbitrary`` only on full bounds;
     on narrower bounds the flag is metadata only.
     """
-    parsed = coerce_version(literal)
     if parsed is None:
         return admit_arbitrary and bounds == FULL_RANGE
 
     return matches_bounds_only(bounds, parsed)
 
 
+def _version_key(version: Version) -> tuple[Any, ...]:
+    return version._key
+
+
 def _interval_slice(
     versions: Sequence[Version], lower: LowerBound, upper: UpperBound
 ) -> tuple[int, int]:
     """Return slice indices for an interval in an ascending version list."""
-    opens = lower._above
-    closes = upper._below
-
-    start = 0 if opens is None else bisect.bisect_left(versions, True, key=opens)
-
-    if closes is None:
-        stop = len(versions)
-    else:
-        stop = bisect.bisect_left(versions, True, key=lambda v: not closes(v))
+    start, stop = 0, len(versions)
+    if lower.version is not None:
+        start = bisect.bisect_left(versions, lower.filter_key(), key=_version_key)
+    if upper.version is not None:
+        stop = bisect.bisect_left(versions, upper.filter_key(), key=_version_key)
 
     return start, stop
 
@@ -432,6 +461,42 @@ def _bound_version_str(value: BoundaryVersion | Version) -> str:
     if isinstance(value, BoundaryVersion):
         return f"{value.version}[{value.kind.name}]"
     return str(value)
+
+
+_PointState = str | tuple[str, str] | None
+_IntervalState = tuple[tuple[_PointState, bool], tuple[_PointState, bool]]
+
+
+def _point_state(value: BoundaryVersion | Version | None) -> _PointState:
+    if isinstance(value, BoundaryVersion):
+        return (str(value.version), value.kind.name)
+    return None if value is None else str(value)
+
+
+def _point_from_state(state: _PointState) -> BoundaryVersion | Version | None:
+    if isinstance(state, tuple):
+        return BoundaryVersion(Version(state[0]), BoundaryKind[state[1]])
+    return None if state is None else Version(state)
+
+
+def _intervals_state(intervals: Sequence[Interval]) -> tuple[_IntervalState, ...]:
+    return tuple(
+        (
+            (_point_state(lower.version), lower.inclusive),
+            (_point_state(upper.version), upper.inclusive),
+        )
+        for lower, upper in intervals
+    )
+
+
+def _intervals_from_state(state: Sequence[_IntervalState]) -> tuple[Interval, ...]:
+    return tuple(
+        (
+            LowerBound(_point_from_state(lower[0]), lower[1]),
+            UpperBound(_point_from_state(upper[0]), upper[1]),
+        )
+        for lower, upper in state
+    )
 
 
 def _format_lower(bound: LowerBound) -> str:
@@ -622,7 +687,7 @@ def _encode_lower(lower: LowerBound, keep_dev0: bool) -> list[str] | None:
             else:
                 # A ``.post`` release recovers its prerelease-free ``>`` spelling
                 # from the successor (``>3.8.post1`` for ``AFTER_LOCALS(3.8.post1)``).
-                successor = least_version_above(lower_version)
+                successor = lower_version.successor
                 clean = _clean_lower(successor) if successor is not None else None
                 if clean is not None:
                     return clean
@@ -674,7 +739,7 @@ def _encode_upper(upper: UpperBound, keep_dev0: bool) -> list[str] | None:
         # ``AFTER_POSTS(P)`` sits just below the next pre-release's ``.dev0``
         # (canonicalization of a ``<P.preN.dev0`` upper), so it is ``<`` that
         # least successor. A final-release AFTER_POSTS has no successor or form.
-        successor = least_version_above(upper_version)
+        successor = upper_version.successor
         if successor is not None:
             return [f"<{successor}"]
         return None
@@ -815,7 +880,7 @@ def _detect_not_equal(
     if isinstance(left_upper.version, BoundaryVersion):
         # A boundary upper is always inclusive; its least successor is the first
         # excluded V (``None`` for a final AFTER_POSTS, which names no point).
-        first = least_version_above(left_upper.version)
+        first = left_upper.version.successor
         if first is None:
             return None
     elif left_upper.version is None or left_upper.inclusive:
@@ -846,10 +911,9 @@ def _detect_not_equal(
     # exactly ``first`` plus a contiguous dev run up to ``last``. Any other gap
     # (e.g. ``2.3`` to ``AFTER_LOCALS(2.7)`` from complementing ``>=2.3,<=2.7``)
     # spans a whole interval and fails this test.
-    second = least_version_above(BoundaryVersion(first, BoundaryKind.AFTER_LOCALS))
+    second = first_version_after_locals(first)
     if (
-        second is not None
-        and second.dev is not None
+        second.dev is not None
         and last.dev is not None
         and last.dev >= second.dev
         and last.__replace__(dev=second.dev) == second
@@ -1080,13 +1144,18 @@ class VersionRange:
         "_admit",
         "_admit_arbitrary",
         "_bounds",
+        "_plain",
         "_pre_region",
         "_prereleases_configured",
         "_reject",
+        "_search_bounds",
     )
 
     #: The disjoint, sorted, non-overlapping interval list.
     _bounds: tuple[Interval, ...]
+
+    # The index searches the same tuple that the algebra uses.
+    _search_bounds: SearchBounds
 
     #: Whether this range matches non-version strings as well as versions.
     #: True only by construction on ``SpecifierSet("")`` / :meth:`full`. The flag
@@ -1099,8 +1168,9 @@ class VersionRange:
     #: reads it.
     _admit_arbitrary: bool
 
-    #: Case-folded strings the range admits in addition to its bounds.
-    #: ``===wat`` produces ``_admit = {"wat"}``.
+    #: Case-folded strings the range admits explicitly. Named pre-releases keep
+    #: their filter opt-in even inside the bounds. ``===wat`` produces
+    #: ``_admit = {"wat"}``.
     _admit: frozenset[str]
 
     #: Case-folded strings the range rejects (overrides ``_admit`` and the
@@ -1127,6 +1197,10 @@ class VersionRange:
     #: operands. Part of equality.
     _prereleases_configured: bool | None
 
+    #: True when ``_bounds`` alone decides membership: no ``===`` literals, no
+    #: arbitrary-string flag, and no policy that excludes pre-releases.
+    _plain: bool
+
     def __new__(cls, *args: object, **kwargs: object) -> VersionRange:  # noqa: PYI034
         raise TypeError(
             "cannot create 'VersionRange' instances directly; use "
@@ -1134,6 +1208,31 @@ class VersionRange:
             "VersionRange.empty(), VersionRange.singleton(), or "
             "VersionRange.from_bounds() instead"
         )
+
+    def __reduce_ex__(self, protocol: SupportsIndex) -> str | tuple[Any, ...]:
+        extra: tuple[object, ...] = ()
+        if type(self) is not VersionRange:
+            reduction = super().__reduce_ex__(protocol)
+            # Only replace the default allocator, which typeshed does not expose.
+            if not (
+                type(self).__new__ is VersionRange.__new__
+                and isinstance(reduction, tuple)
+                and reduction[0] is copyreg.__newobj__  # type: ignore[attr-defined]
+                and reduction[1] == (type(self),)
+            ):
+                return reduction
+            extra = reduction[2:]
+
+        # Encode the base range using strings and builtin values.
+        state = (
+            _intervals_state(self._bounds),
+            _intervals_state(self._pre_region),
+            sorted(self._admit),
+            sorted(self._reject),
+            self._admit_arbitrary,
+            self._prereleases_configured,
+        )
+        return (_restore_version_range, (type(self), state), *extra)
 
     @classmethod
     def _build(
@@ -1149,8 +1248,9 @@ class VersionRange:
         """Internal factory; bypasses :meth:`__new__`.
 
         Canonicalizes the bounds so equal version sets share one representation,
-        then drops admit literals the bounds already admit and reject literals
-        the bounds do not match anyway. Reject wins over admit on overlap. The
+        then drops redundant admit literals and reject literals the bounds do
+        not match anyway. Named pre-releases retain their filter opt-in even
+        inside the bounds. Reject wins over admit on overlap. The
         pre-release policy is set here and never reassigned afterwards;
         ``pre_region`` is canonicalized like the bounds and clipped to them,
         or dropped when a configured policy makes it inert.
@@ -1161,23 +1261,25 @@ class VersionRange:
             admit = admit - reject
         if admit:
             admit = frozenset(
-                literal
-                for literal in admit
-                if not _struct_admits(bounds, admit_arbitrary, literal)
+                _filter_admit(bounds, admit_arbitrary, prereleases_configured, admit)
             )
         if reject:
-            reject = frozenset(
-                literal
-                for literal in reject
-                if _struct_admits(bounds, admit_arbitrary, literal)
-            )
+            reject = frozenset(_filter_reject(bounds, admit_arbitrary, reject))
 
         instance = object.__new__(cls)
         instance._bounds = bounds
+        instance._search_bounds = index_intervals(bounds)
+
         instance._admit = admit
         instance._reject = reject
         instance._admit_arbitrary = admit_arbitrary
         instance._prereleases_configured = prereleases_configured
+        instance._plain = (
+            not admit
+            and not reject
+            and not admit_arbitrary
+            and prereleases_configured is not False
+        )
 
         # A configured policy makes the region inert, so drop it. Otherwise fold
         # least-successor bounds (_from_specifier_set passes the region unfolded),
@@ -1204,14 +1306,6 @@ class VersionRange:
         it keeps ``~~full() == full()`` and union idempotent.
         """
         return self._admit_arbitrary and self._bounds == FULL_RANGE
-
-    def _is_plain(self) -> bool:
-        """True when ``_bounds`` alone decides membership."""
-        return (
-            not self._has_literals()
-            and not self._admit_arbitrary
-            and self._prereleases_configured is not False
-        )
 
     def _check_policy_compat(self, other: VersionRange) -> None:
         """Refuse combining ranges with different pre-release policies."""
@@ -1312,13 +1406,26 @@ class VersionRange:
         if not isinstance(version, Version):
             version = Version(version)
 
-        lower = LowerBound(version, True)
-        upper = UpperBound(version, True)
+        bounds = ((LowerBound(version, True), UpperBound(version, True)),)
+
+        # Only a dev release can be the floor or a least successor, so any
+        # other singleton is already canonical and skips :meth:`_build`.
+        if version._dev is None:
+            instance = object.__new__(cls)
+            instance._bounds = bounds
+            instance._search_bounds = bounds
+
+            instance._admit = instance._reject = frozenset()
+            instance._admit_arbitrary = False
+            instance._pre_region = ()
+            instance._prereleases_configured = prereleases
+            instance._plain = prereleases is not False
+            return instance
 
         # Collapse the floor: nothing sorts below ``MIN_VERSION``, so the
         # ``0.dev0`` singleton is ``(-inf, 0.dev0]`` in canonical form.
         return cls._build(
-            _canonical_floor(((lower, upper),)),
+            _canonical_floor(bounds),
             prereleases_configured=prereleases,
         )
 
@@ -1582,7 +1689,16 @@ class VersionRange:
                 want = self_in and not other_in
 
             if want:
-                admits.add(literal)
+                # Restoring a rejected literal through ordinary bounds does not
+                # name it explicitly, so it must not acquire a filter opt-in.
+                if (
+                    literal in self._admit
+                    or (op is not _SetOp.DIFFERENCE and literal in other._admit)
+                    or not _struct_admits(
+                        new_bounds, admit_arbitrary, coerce_version(literal)
+                    )
+                ):
+                    admits.add(literal)
             else:
                 rejects.add(literal)
 
@@ -1605,7 +1721,7 @@ class VersionRange:
         parsed = coerce_version(literal)
         if parsed is None:
             return self._arbitrary_active()
-        return matches_bounds_only(self._bounds, parsed)
+        return matches_bounds_only(self._search_bounds, parsed)
 
     def __and__(self, other: object) -> VersionRange:
         """Operator alias for :meth:`intersection`."""
@@ -1657,7 +1773,7 @@ class VersionRange:
             return False
 
         # Plain ranges: subset reduces to bounds containment, no algebra needed.
-        if self._is_plain() and other._is_plain():
+        if self._plain and other._plain:
             return next(_difference_ranges(self._bounds, other._bounds), None) is None
 
         # difference (unlike intersection with the one-way complement) resolves
@@ -1698,7 +1814,7 @@ class VersionRange:
         self._check_policy_compat(other)
 
         # Plain ranges: stop as soon as the bounds overlap.
-        if self._is_plain() and other._is_plain():
+        if self._plain and other._plain:
             return ranges_are_disjoint(self._bounds, other._bounds)
         return self.intersection(other).is_empty
 
@@ -1717,7 +1833,7 @@ class VersionRange:
         self._check_policy_compat(other)
 
         # Plain ranges: one walk over the bounds settles both answers.
-        if self._is_plain() and other._is_plain():
+        if self._plain and other._plain:
             if self._bounds == other._bounds:
                 return RangeRelation.SUBSET if self._bounds else RangeRelation.EMPTY
             return _relate_bounds(self._bounds, other._bounds)
@@ -1788,13 +1904,13 @@ class VersionRange:
 
         arbitrary_active = self._arbitrary_active()
         if not self._admit and not self._reject and not arbitrary_active:
-            # A region spanning the whole bounds force-admits every in-bounds
-            # pre-release, i.e. ``prereleases=True``; take the cheaper no-buffer
-            # path. (Confined to this branch: the admission path orders arbitrary
-            # strings differently under True than under the region.)
+            # If every interval allows pre-releases, yield them as they arrive.
+            # The literal-matching branch below has its own ordering rules.
             if region and region == self._bounds:
-                return filter_by_ranges(self._bounds, iterable, key, True)
-            return filter_by_ranges(self._bounds, iterable, key, prereleases, region)
+                return filter_by_ranges(self._search_bounds, iterable, key, True)
+            return filter_by_ranges(
+                self._search_bounds, iterable, key, prereleases, region
+            )
         return self._filter_with_admission(
             iterable, key, prereleases, arbitrary_active, region
         )
@@ -1825,7 +1941,7 @@ class VersionRange:
             parsed = coerce_version(raw)
             if parsed is None:
                 return arbitrary_active, None, False
-            if not matches_bounds_only(self._bounds, parsed):
+            if not matches_bounds_only(self._search_bounds, parsed):
                 return False, None, False
             return True, parsed, False
 
@@ -1944,25 +2060,6 @@ class VersionRange:
         full range, an unsatisfiable set yields the empty range, and ``===``
         specifiers contribute literal-string admission.
         """
-        if not specifier_set:
-            result = cls.full()
-        elif not specifier_set._has_arbitrary:
-            result = cls._build(
-                bounds=_canonical_floor(tuple(specifier_set._get_ranges()))
-            )
-        else:
-            result = cls.full()
-            for spec in specifier_set:
-                if spec.operator == "===":
-                    operand = cls._build(
-                        bounds=(), admit=frozenset({spec.version.lower()})
-                    )
-                else:
-                    operand = cls._build(
-                        bounds=_canonical_floor(tuple(spec._to_ranges()))
-                    )
-                result = result.intersection(operand)
-
         # Each pre-release-naming specifier opts its own versions in; their union,
         # clipped to the set's bounds by _build, is the region. Clipping refolds
         # under intersection, so a set built directly equals one built by
@@ -1972,8 +2069,33 @@ class VersionRange:
             for spec in specifier_set:
                 # ``===`` literals are not a range; filter force-admits them.
                 if spec.operator != "===" and spec.prereleases:
-                    spec_bounds = _canonical_floor(tuple(spec._to_ranges()))
+                    spec_bounds = _canonical_floor(spec._to_intervals())
                     region = _union_ranges(region, spec_bounds)
+
+        if not specifier_set:
+            return cls.full(prereleases=specifier_set._prereleases)
+
+        if not specifier_set._has_arbitrary:
+            bounds = _canonical_floor(tuple(specifier_set._get_ranges()))
+            result = cls._build(
+                bounds=bounds,
+                pre_region=tuple(region),
+                prereleases_configured=specifier_set._prereleases,
+            )
+
+            # Prepare only the endpoints the finished range will search.
+            for lower, upper in result._bounds:
+                lower.filter_key()
+                upper.filter_key()
+            return result
+
+        result = cls.full()
+        for spec in specifier_set:
+            if spec.operator == "===":
+                operand = cls._build(bounds=(), admit=frozenset({spec.version.lower()}))
+            else:
+                operand = cls._build(bounds=_canonical_floor(spec._to_intervals()))
+            result = result.intersection(operand)
 
         return result._with_policy(
             pre_region=tuple(region),
@@ -2192,15 +2314,16 @@ class VersionRange:
 
         :raises TypeError: if item is not a str or Version.
         """
-        if not isinstance(item, (str, Version)):
+        if isinstance(item, Version):
+            parsed: Version | None = item
+        elif isinstance(item, str):
+            parsed = coerce_version(item) if installed else None
+        else:
             raise TypeError(
                 f"VersionRange.contains() expected str or Version, "
                 f"got {type(item).__name__}"
             )
 
-        parsed: Version | None = item if isinstance(item, Version) else None
-        if installed and parsed is None:
-            parsed = coerce_version(item)
         if installed and parsed is not None and parsed.is_prerelease:
             prereleases = True
 
@@ -2219,16 +2342,14 @@ class VersionRange:
                         return False
                 return True
 
-        if not isinstance(item, Version):
-            if parsed is None:
-                parsed = coerce_version(item)
-            if parsed is None:
-                return self._arbitrary_active()
-            item = parsed
+        if parsed is None and not installed:
+            parsed = coerce_version(item)
+        if parsed is None:
+            return self._arbitrary_active()
 
-        if effective_pre is False and item.is_prerelease:
+        if effective_pre is False and parsed.is_prerelease:
             return False
-        return matches_bounds_only(self._bounds, item)
+        return matches_bounds_only(self._search_bounds, parsed)
 
     def __contains__(self, item: Version | str) -> bool:
         """Return whether item is contained in this range.
@@ -2323,3 +2444,25 @@ class VersionRange:
             tail += f" pre-region={_format_intervals(self._pre_region)!r}"
 
         return f"<{self.__class__.__name__} {body!r}{tail}>"
+
+
+def _restore_version_range(
+    cls: type[VersionRange],
+    state: tuple[
+        Sequence[_IntervalState],
+        Sequence[_IntervalState],
+        Iterable[str],
+        Iterable[str],
+        bool,
+        bool | None,
+    ],
+) -> VersionRange:
+    bounds, pre_region, admit, reject, admit_arbitrary, prereleases = state
+    return cls._build(
+        _intervals_from_state(bounds),
+        frozenset(admit),
+        frozenset(reject),
+        admit_arbitrary,
+        pre_region=_intervals_from_state(pre_region),
+        prereleases_configured=prereleases,
+    )

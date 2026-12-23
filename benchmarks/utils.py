@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from packaging.utils import canonicalize_name
+from packaging.utils import (
+    canonicalize_name,
+    parse_sdist_filename,
+    parse_wheel_filename,
+)
 
 from . import add_attributes
 
@@ -31,3 +35,17 @@ class TimeUtils:
     def time_canonicalize_name(self) -> None:
         for v in NAMES:
             canonicalize_name(v)
+
+    @add_attributes(pretty_name="parse_sdist_filename")
+    def time_parse_sdist_filename(self) -> None:
+        parse_sdist_filename("example_project-1.2.3.tar.gz")
+
+    @add_attributes(pretty_name="parse_wheel_filename (simple)")
+    def time_parse_wheel_filename_simple(self) -> None:
+        parse_wheel_filename("example_project-1.2.3-py3-none-any.whl")
+
+    @add_attributes(pretty_name="parse_wheel_filename (complex)")
+    def time_parse_wheel_filename_complex(self) -> None:
+        parse_wheel_filename(
+            "cryptography-50.0.2-cp315-abi3.abi3t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        )

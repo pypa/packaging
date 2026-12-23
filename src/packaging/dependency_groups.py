@@ -3,6 +3,12 @@
 # for complete details.
 from __future__ import annotations
 
+__lazy_modules__ = {
+    "collections.abc",
+    f"{__spec__.parent}.errors",
+    f"{__spec__.parent}.requirements",
+}
+
 import re
 from collections.abc import Mapping, Sequence
 
@@ -42,6 +48,10 @@ class CyclicDependencyGroup(ValueError):
 
     .. versionadded:: 26.1
     """
+
+    requested_group: str
+    group: str
+    include_group: str
 
     def __init__(self, requested_group: str, group: str, include_group: str) -> None:
         self.requested_group = requested_group
@@ -88,6 +98,8 @@ class DependencyGroupInclude:
 
     __slots__ = ("include_group",)
 
+    include_group: str
+
     def __init__(self, include_group: str) -> None:
         """
         Initialize a DependencyGroupInclude.
@@ -113,6 +125,8 @@ class DependencyGroupResolver:
 
     .. versionadded:: 26.1
     """
+
+    dependency_groups: dict[str, Sequence[str | Mapping[str, str]]]
 
     def __init__(
         self,
@@ -187,9 +201,7 @@ class DependencyGroupResolver:
                 include_group = _normalize_name(item.include_group)
                 if include_group in stack:
                     errors.error(
-                        CyclicDependencyGroup(
-                            requested_group, group, item.include_group
-                        )
+                        CyclicDependencyGroup(requested_group, group, include_group)
                     )
                 elif include_group not in visited:
                     self._validate(

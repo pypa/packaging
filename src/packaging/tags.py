@@ -4,6 +4,16 @@
 
 from __future__ import annotations
 
+__lazy_modules__ = {
+    "importlib.machinery",
+    "operator",
+    "platform",
+    "struct",
+    "subprocess",
+    "sysconfig",
+    f"{__spec__.parent}",
+}
+
 import logging
 import operator
 import platform
@@ -16,6 +26,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from importlib.machinery import EXTENSION_SUFFIXES
 from typing import (
     TYPE_CHECKING,
+    Protocol,
     TypeVar,
     cast,
 )
@@ -23,7 +34,6 @@ from typing import (
 from . import _manylinux, _musllinux
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from collections.abc import Set as AbstractSet
 
 
@@ -49,6 +59,9 @@ __all__ = [
     "platform_tags",
     "pure_python_tags",
     "sys_tags",
+    "tvos_platforms",
+    "visionos_platforms",
+    "watchos_platforms",
 ]
 
 
@@ -80,6 +93,10 @@ INTERPRETER_SHORT_NAMES: dict[str, str] = {
     "ironpython": "ip",
     "jython": "jy",
 }
+"""
+A dictionary mapping interpreter names to their `abbreviation codes`_
+(e.g. ``"cpython"`` is ``"cp"``). All interpreter names are lower-case.
+"""
 
 
 # This function can be unit tested without reloading the module
@@ -324,20 +341,22 @@ def _normalize_string(string: str) -> str:
     return string.replace(".", "_").replace("-", "_").replace(" ", "_")
 
 
+_CPYTHON_ABI_RE = re.compile(r"cp\d+(.*)")
+
+
 def _is_threaded_cpython(abis: list[str]) -> bool:
     """
-    Determine if the ABI corresponds to a threaded (`--disable-gil`) build.
+    Determine if the ABIs describe a free-threaded build.
 
-    The threaded builds are indicated by a "t" in the abiflags.
+    The first version-specific CPython ABI or ``abi3t`` decides. The threaded
+    builds are indicated by a "t" in the abiflags.
     """
-    if len(abis) == 0:
-        return False
-    # expect e.g., cp313
-    m = re.match(r"cp\d+(.*)", abis[0])
-    if not m:
-        return False
-    abiflags = m.group(1)
-    return "t" in abiflags
+    for abi in abis:
+        if abi == "abi3t":
+            return True
+        if match := _CPYTHON_ABI_RE.match(abi):
+            return "t" in match[1]
+    return False
 
 
 def _abi3_applies(python_version: PythonVersion, threading: bool) -> bool:
@@ -772,11 +791,88 @@ def mac_platforms(
                 yield f"macosx_{major_version}_{minor_version}_{binary_format}"
 
 
+def _apple_mobile_platforms(
+    os_name: str,
+    version: AppleVersion | None,
+    multiarch: str | None,
+    min_major: int,
+    last_major_before_26: int,
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for an Apple mobile platform
+    (iOS, tvOS, watchOS or visionOS).
+
+    :param str os_name: The platform prefix of the tag (e.g., ``ios``).
+    :param tuple version: A two-item tuple representing the OS version.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. Defaults to the
+                          current system's multiarch value.
+    :param int min_major: The oldest OS major version that is known to have
+                          enough features to support CPython.
+    :param int last_major_before_26: The last OS major version released before
+                                     Apple renumbered all its platforms to 26.
+    """
+    if version is None:
+        # If an Apple mobile OS is the current platform, ios_ver *must* be
+        # defined. However, it won't exist for CPython versions before 3.13,
+        # which causes a mypy error.
+        #
+        # If ctypes isn't available, ios_ver() can't determine the version, and
+        # returns the fallback values provided; assume the oldest supported
+        # version.
+        _, release, _, _ = platform.ios_ver(release=f"{min_major}.0")  # type: ignore[attr-defined, unused-ignore]
+        version = cast("AppleVersion", tuple(map(int, release.split(".")[:2])))
+
+    if multiarch is None:
+        multiarch = sys.implementation._multiarch
+    multiarch = multiarch.replace("-", "_")
+
+    platform_template = "{os_name}_{major}_{minor}_{multiarch}"
+
+    # Consider any major.minor version from the version requested, down to
+    # min_major.0. Consider every possible minor release up to X.9. The highest
+    # the minor has ever gone is 8 (e.g., iOS 14.8 and 15.8) but having some
+    # extra candidates that won't ever match doesn't really hurt, and it saves
+    # us from having to keep an explicit list of known versions in the code.
+    # Return the results in descending order of version number.
+
+    # If the requested major version is less than the minimum, there won't be
+    # any matches.
+    if version[0] < min_major:
+        return
+
+    # In 2025, Apple renumbered all its platforms to version 26, skipping
+    # every major version between the last release and 26. No platform tags
+    # can exist for those versions.
+    def _is_skipped(major: int) -> bool:
+        return last_major_before_26 < major < 26
+
+    if not _is_skipped(version[0]):
+        # Consider the actual X.Y version that was requested.
+        yield platform_template.format(
+            os_name=os_name, major=version[0], minor=version[1], multiarch=multiarch
+        )
+
+        # Consider every minor version from X.0 to the minor version prior to
+        # the version requested by the platform.
+        for minor in range(version[1] - 1, -1, -1):
+            yield platform_template.format(
+                os_name=os_name, major=version[0], minor=minor, multiarch=multiarch
+            )
+
+    for major in range(version[0] - 1, min_major - 1, -1):
+        if _is_skipped(major):
+            continue
+        for minor in range(9, -1, -1):
+            yield platform_template.format(
+                os_name=os_name, major=major, minor=minor, multiarch=multiarch
+            )
+
+
 def ios_platforms(
     version: AppleVersion | None = None, multiarch: str | None = None
 ) -> Iterator[str]:
     """
-
     Yields the :attr:`~Tag.platform` tags for iOS.
 
     :param tuple version: A two-item tuple representing the version of iOS.
@@ -791,49 +887,96 @@ def ios_platforms(
         without providing explicit version and multiarch arguments.
 
     .. versionadded:: 24.2
+
+    .. versionchanged:: 26.5
+        Tags for iOS 19 through 25 are no longer yielded; Apple renumbered iOS
+        from 18 to 26, so those versions never existed.
     """
-    if version is None:
-        # if iOS is the current platform, ios_ver *must* be defined. However,
-        # it won't exist for CPython versions before 3.13, which causes a mypy
-        # error.
-        _, release, _, _ = platform.ios_ver()  # type: ignore[attr-defined, unused-ignore]
-        version = cast("AppleVersion", tuple(map(int, release.split(".")[:2])))
-
-    if multiarch is None:
-        multiarch = sys.implementation._multiarch
-    multiarch = multiarch.replace("-", "_")
-
-    ios_platform_template = "ios_{major}_{minor}_{multiarch}"
-
-    # Consider any iOS major.minor version from the version requested, down to
-    # 12.0. 12.0 is the first iOS version that is known to have enough features
-    # to support CPython. Consider every possible minor release up to X.9. There
-    # highest the minor has ever gone is 8 (14.8 and 15.8) but having some extra
-    # candidates that won't ever match doesn't really hurt, and it saves us from
-    # having to keep an explicit list of known iOS versions in the code. Return
-    # the results descending order of version number.
-
-    # If the requested major version is less than 12, there won't be any matches.
-    if version[0] < 12:
-        return
-
-    # Consider the actual X.Y version that was requested.
-    yield ios_platform_template.format(
-        major=version[0], minor=version[1], multiarch=multiarch
+    # iOS 12.0 is the first iOS version that is known to have enough features
+    # to support CPython. iOS 18 was the last release before iOS 26.
+    return _apple_mobile_platforms(
+        "ios", version, multiarch, min_major=12, last_major_before_26=18
     )
 
-    # Consider every minor version from X.0 to the minor version prior to the
-    # version requested by the platform.
-    for minor in range(version[1] - 1, -1, -1):
-        yield ios_platform_template.format(
-            major=version[0], minor=minor, multiarch=multiarch
-        )
 
-    for major in range(version[0] - 1, 11, -1):
-        for minor in range(9, -1, -1):
-            yield ios_platform_template.format(
-                major=major, minor=minor, multiarch=multiarch
-            )
+def tvos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for tvOS.
+
+    :param tuple version: A two-item tuple representing the version of tvOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_appletvos`` or ``x86_64_appletvsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-tvOS platforms
+        without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # tvOS 12.0 is the first tvOS version that is known to have enough features
+    # to support CPython. tvOS 18 was the last release before tvOS 26.
+    return _apple_mobile_platforms(
+        "tvos", version, multiarch, min_major=12, last_major_before_26=18
+    )
+
+
+def watchos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for watchOS.
+
+    :param tuple version: A two-item tuple representing the version of watchOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_32_watchos`` or ``arm64_watchsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-watchOS platforms
+        without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # watchOS 9.0 is the first watchOS version that is known to have enough
+    # features to support CPython. watchOS 11 was the last release before
+    # watchOS 26.
+    return _apple_mobile_platforms(
+        "watchos", version, multiarch, min_major=9, last_major_before_26=11
+    )
+
+
+def visionos_platforms(
+    version: AppleVersion | None = None, multiarch: str | None = None
+) -> Iterator[str]:
+    """
+    Yields the :attr:`~Tag.platform` tags for visionOS.
+
+    :param tuple version: A two-item tuple representing the version of visionOS.
+                          Defaults to the current system's version.
+    :param str multiarch: The CPU architecture+ABI to be used. This should be in
+                          the format by ``sys.implementation._multiarch`` (e.g.,
+                          ``arm64_xros`` or ``arm64_xrsimulator``).
+                          Defaults to the current system's multiarch value.
+
+    .. note::
+        Behavior of this method is undefined if invoked on non-visionOS
+        platforms without providing explicit version and multiarch arguments.
+
+    .. versionadded:: 26.5
+    """
+    # visionOS 2.0 is the first visionOS version that is known to have enough
+    # features to support CPython. visionOS 2 was the last release before
+    # visionOS 26.
+    return _apple_mobile_platforms(
+        "visionos", version, multiarch, min_major=2, last_major_before_26=2
+    )
 
 
 def android_platforms(
@@ -877,16 +1020,15 @@ def android_platforms(
 
 def _linux_platforms(is_32bit: bool = _32_BIT_INTERPRETER) -> Iterator[str]:
     linux = _normalize_string(sysconfig.get_platform())
-    if not linux.startswith("linux_"):
+    if (arch := linux.removeprefix("linux_")) == linux:
         # we should never be here, just yield the sysconfig one and return
         yield linux
         return
     if is_32bit:
-        if linux == "linux_x86_64":
-            linux = "linux_i686"
-        elif linux == "linux_aarch64":
-            linux = "linux_armv8l"
-    _, arch = linux.split("_", 1)
+        if arch == "x86_64":
+            arch = "i686"
+        elif arch == "aarch64":
+            arch = "armv8l"
     archs = {"armv8l": ["armv8l", "armv7l"]}.get(arch, [arch])
     for arch in archs:
         yield f"linux_{arch}"
@@ -916,8 +1058,14 @@ def platform_tags() -> Iterator[str]:
     match platform.system():
         case "Darwin":
             return mac_platforms()
-        case "iOS":
+        case "iOS" | "iPadOS":
             return ios_platforms()
+        case "tvOS":
+            return tvos_platforms()
+        case "watchOS":
+            return watchos_platforms()
+        case "visionOS":
+            return visionos_platforms()
         case "Android":
             return android_platforms()
         case "Linux":
@@ -1020,9 +1168,13 @@ def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
     yield from compatible_tags(interpreter=interp)
 
 
-def create_compatible_tags_selector(
-    tags: Iterable[Tag],
-) -> Callable[[Iterable[tuple[_T, AbstractSet[Tag]]]], Iterator[_T]]:
+class _TagsSelector(Protocol):
+    def __call__(
+        self, /, tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]]
+    ) -> Iterator[_T]: ...
+
+
+def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     """Create a callable to select things compatible with supported tags.
 
     This function accepts an ordered sequence of tags, with the preferred

@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import functools
 import itertools
+import operator
 import os
 import pickle
 import platform
@@ -16,7 +18,14 @@ from unittest import mock
 import pytest
 
 import packaging.markers
-from packaging._parser import Node, Op, Value, Variable, process_python_str
+from packaging._parser import (
+    _MAX_MARKER_NESTING,
+    Node,
+    Op,
+    Value,
+    Variable,
+    process_python_str,
+)
 from packaging.markers import (
     EvaluateContext,
     InvalidMarker,
@@ -131,8 +140,6 @@ class TestNode:
     @pytest.mark.parametrize(
         "python_str",
         [
-            r'"a\\b"',
-            r'"C:\\Program Files\\Python"',
             '"a\tb"',
             '"a\nb"',
             '"a\rb"',
@@ -253,6 +260,38 @@ class TestDefaultEnvironment:
 
 class TestMarker:
     @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            (
+                'python_implementation == "CPython"',
+                'platform_python_implementation == "CPython"',
+            ),
+            ('"foo" not\t in extras', '"foo" not in extras'),
+            ("os.name == sys.platform", "os_name == sys_platform"),
+            ("'hello' == 'world'", '"hello" == "world"'),
+            ('os_name == "na\u00efve"', 'os_name == "na\u00efve"'),
+            ('os_name in "na\u00efve"', 'os_name in "na\u00efve"'),
+            ('os_name not in "na\u00efve"', 'os_name not in "na\u00efve"'),
+            (
+                'extra == "a"and python_version >= "3.10"',
+                'extra == "a" and python_version >= "3.10"',
+            ),
+        ],
+    )
+    def test_marker_item_token_boundaries(self, text: str, expected: str) -> None:
+        assert str(Marker(text)) == expected
+
+    @pytest.mark.parametrize("padding", ["", " ", "\t", " \t "])
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_marker_atom_whitespace(self, padding: str, nested: bool) -> None:
+        text = f'{padding}os_name{padding}=={padding}"posix"{padding}'
+        if nested:
+            text = f"{padding}({text}){padding}"
+        marker = Marker(text)
+        assert str(marker) == 'os_name == "posix"'
+        assert marker.evaluate({"os_name": "posix"})
+
+    @pytest.mark.parametrize(
         "marker_string",
         [
             "{} {} {!r}".format(*i)
@@ -286,6 +325,17 @@ class TestMarker:
         with pytest.raises(InvalidMarker):
             Marker('python_version >= "3"' + line_break)
 
+    def test_parses_nesting_at_limit(self) -> None:
+        depth = _MAX_MARKER_NESTING
+        marker = Marker("(" * depth + 'python_version >= "3"' + ")" * depth)
+        assert marker == Marker('python_version >= "3"')
+
+    @pytest.mark.parametrize("depth", [_MAX_MARKER_NESTING + 1, 10_000])
+    def test_parses_invalid_too_deeply_nested(self, depth: int) -> None:
+        # Deep nesting must be reported as InvalidMarker, not RecursionError.
+        with pytest.raises(InvalidMarker, match="nested more than"):
+            Marker("(" * depth + 'python_version >= "3"' + ")" * depth)
+
     @pytest.mark.parametrize("whitespace", [" ", "\t", " \t"])
     def test_parses_trailing_horizontal_whitespace(self, whitespace: str) -> None:
         assert Marker('python_version >= "3"' + whitespace) == Marker(
@@ -316,6 +366,56 @@ class TestMarker:
         with pytest.raises(InvalidMarker) as ctx:
             Marker(marker_string)
         assert ctx.exconly() == expected
+
+    def test_invalid_marker_syntax_details(self) -> None:
+        with pytest.raises(InvalidMarker) as ctx:
+            Marker('os_name == "C:\\"')
+
+        assert ctx.value.message == "Invalid quoted string"
+        assert ctx.value.source == 'os_name == "C:\\"'
+        assert ctx.value.span == (11, 16)
+
+        loaded = pickle.loads(pickle.dumps(ctx.value))
+        assert str(loaded) == str(ctx.value)
+        assert (loaded.message, loaded.source, loaded.span) == (
+            ctx.value.message,
+            ctx.value.source,
+            ctx.value.span,
+        )
+
+    def test_invalid_marker_manual_construction(self) -> None:
+        err = InvalidMarker("custom")
+        assert err.message == "custom"
+        assert err.source is None
+        assert err.span is None
+
+    def test_invalid_marker_defers_argument_formatting(self) -> None:
+        class Message:
+            text: str
+
+            def __str__(self) -> str:
+                return self.text
+
+        message = Message()
+        err = InvalidMarker(message)
+        message.text = "invalid marker"
+        assert err.args == (message,)
+        assert err.message == str(err) == "invalid marker"
+
+    @pytest.mark.parametrize(
+        "marker_string",
+        [
+            r'sys_platform == "linu\x78"',
+            r'sys_platform == "linu\\x78"',
+            r"sys_platform == 'linu\x78'",
+            r"sys_platform == 'linu\\x78'",
+        ],
+    )
+    def test_parses_invalid_quoted_string_with_backslash(
+        self, marker_string: str
+    ) -> None:
+        with pytest.raises(InvalidMarker):
+            Marker(marker_string)
 
     @pytest.mark.parametrize(
         ("marker_string", "expected"),
@@ -792,8 +892,7 @@ def test_right_hand_ops_and_typeerror() -> None:
 
 def test_chaining_associativity_and_str() -> None:
     a = Marker(
-        '(python_version >= "3.6" and os_name == "posix") '
-        'and platform_system == "Linux"'
+        'python_version >= "3.6" and os_name == "posix" and platform_system == "Linux"'
     )
     b = (
         Marker('python_version >= "3.6"')
@@ -802,6 +901,29 @@ def test_chaining_associativity_and_str() -> None:
     )
     assert a == b
     assert str(a) == str(b)
+
+
+@pytest.mark.parametrize("op", [operator.and_, operator.or_])
+def test_long_chain_round_trips(op: Callable[[Marker, Marker], Marker]) -> None:
+    # Chaining must not add one nesting level per operation.
+    m = functools.reduce(op, [Marker(f'os_name == "{i}"') for i in range(2000)])
+    assert "(" not in str(m)
+    assert Marker(str(m)) == m
+    assert pickle.loads(pickle.dumps(m)) == m
+
+
+def test_chain_keeps_mixed_groups() -> None:
+    a = Marker('os_name == "a" or os_name == "b"')
+    b = Marker('os_name == "c"')
+    assert (
+        str(a & b & b) == '(os_name == "a" or os_name == "b") and os_name == "c" '
+        'and os_name == "c"'
+    )
+    assert str(b | (b & b)) == 'os_name == "c" or (os_name == "c" and os_name == "c")'
+    # A parenthesized group of the same operator is spliced in too.
+    assert str(Marker('(os_name == "a" or os_name == "b")') | b) == (
+        'os_name == "a" or os_name == "b" or os_name == "c"'
+    )
 
 
 def test_str_preserves_nested_group_precedence() -> None:
@@ -878,6 +1000,18 @@ def test_pickle_marker_roundtrip(marker_str: str) -> None:
     loaded = pickle.loads(pickle.dumps(m))
     assert loaded == m
     assert str(loaded) == str(m)
+
+
+def test_pickle_combined_marker_roundtrip_at_nesting_limit() -> None:
+    # Each `&` after the first nests the existing tree one level deeper, and
+    # pickling re-parses str(), so markers combined up to the nesting limit must
+    # still round-trip.
+    leaf = Marker('python_version >= "3"')
+    m = leaf
+    for _ in range(_MAX_MARKER_NESTING + 1):
+        m &= leaf
+    assert Marker(str(m)) == m
+    assert pickle.loads(pickle.dumps(m)) == m
 
 
 def test_pickle_marker_setstate_rejects_invalid_state() -> None:
@@ -1244,12 +1378,12 @@ class TestEvaluatePrepared:
             '"docs" in extra',
         ],
     )
-    @pytest.mark.parametrize("extra", [None, frozenset(), frozenset({"docs"})])
     def test_non_string_extra_raises_undefined_comparison(
-        self, marker_string: str, extra: frozenset[str] | None
+        self, marker_string: str
     ) -> None:
+        # A set of extras evaluates set-wide; see TestExtraSetEvaluation.
         marker = Marker(marker_string)
-        env = {"extra": extra}
+        env = {"extra": None}
 
         with pytest.raises(
             UndefinedComparison, match="Marker 'extra' must be a string"
@@ -1274,3 +1408,64 @@ class TestEvaluatePrepared:
 
         assert outcome(lambda: marker.evaluate_prepared(prepared)) == expected
         assert outcome(lambda: marker.evaluate(environment, context)) == expected
+
+
+class TestExtraSetEvaluation:
+    @pytest.mark.parametrize(
+        ("expression", "extras", "expected"),
+        [
+            ('extra == "gpu"', {"gpu"}, True),
+            ('extra == "gpu"', {"cpu"}, False),
+            ('extra == "gpu"', set(), False),
+            ('extra != "gpu"', {"cpu"}, True),
+            ('extra != "gpu"', {"gpu"}, False),
+            # The pypa/pip#14139 case: a negated marker must not match when
+            # the named extra is selected alongside others.
+            ('extra != "gpu"', {"gpu", "cpu"}, False),
+            ('extra != "gpu"', set(), True),
+            ('extra == ""', set(), True),
+            ('extra == ""', {"gpu"}, False),
+            ('"gpu" == extra', {"gpu"}, True),
+            ('"gpu" != extra', {"gpu", "cpu"}, False),
+            ('extra == "PDF_Support"', {"pdf.support"}, True),
+            # Two required extras can only both match set-wide.
+            ('extra == "a" and extra == "b"', {"a", "b"}, True),
+            ('extra == "a" and extra == "b"', {"a"}, False),
+            ('extra == "a" or extra == "b"', {"b"}, True),
+        ],
+    )
+    @pytest.mark.parametrize("wrap", [set, frozenset, list, tuple])
+    def test_marker_evaluation(
+        self, expression: str, extras: set[str], expected: bool, wrap: type[Any]
+    ) -> None:
+        # Any non-string iterable passed as ``extra`` is accepted.
+        environment = cast("Any", {"extra": wrap(extras)})
+        assert Marker(expression).evaluate(environment) is expected
+        # Prepared environments hold normalized names.
+        if wrap in {set, frozenset} and all(canonicalize_name(e) == e for e in extras):
+            assert Marker(expression).evaluate_prepared(environment) is expected
+
+    @pytest.mark.parametrize(
+        "expression",
+        [
+            'extra ~= "gpu"',
+            'extra < "gpu"',
+            'extra >= "gpu"',
+            '"gpu" in extra',
+            '"gpu" not in extra',
+            'extra in "gpu,docs"',
+            'extra not in "gpu"',
+        ],
+    )
+    def test_undefined_operator(self, expression: str) -> None:
+        # Only ``==`` and ``!=`` are defined on ``extra`` for a set of extras.
+        with pytest.raises(UndefinedComparison):
+            Marker(expression).evaluate({"extra": frozenset({"gpu"})})
+
+    def test_prepared(self) -> None:
+        prepared = prepare_environment({"extra": {"GPU", "docs"}})
+        assert prepared["extra"] == frozenset({"gpu", "docs"})
+        assert Marker('extra == "gpu"').evaluate_prepared(prepared)
+        assert not Marker('extra != "docs"').evaluate_prepared(prepared)
+        assert Marker('extra == "gpu"').evaluate_prepared({"extra": {"gpu"}})
+        assert prepare_environment({"extra": set()})["extra"] == ""

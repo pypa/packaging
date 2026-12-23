@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import operator
+import pickle
+from copy import copy, deepcopy
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +17,7 @@ from packaging._ranges import (
     POS_INF,
     BoundaryKind,
     BoundaryVersion,
+    IntervalIndex,
     LowerBound,
     UpperBound,
 )
@@ -24,6 +27,8 @@ from packaging.version import InvalidVersion, Version
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+
+    from typing_extensions import Self
 
     from packaging._ranges import Interval
 
@@ -67,6 +72,14 @@ class TestConstruction:
         r = VersionRange.singleton("1.2.3")
         assert Version("1.2.3") in r
         assert Version("1.2.4") not in r
+
+    def test_singleton_waits_until_comparison_to_build_the_key(self) -> None:
+        version = Version("1.0")
+        point = VersionRange.singleton(version)
+        assert version._key_cache is None
+
+        assert "1.0" in point
+        assert version._key_cache is not None
 
     def test_singleton_is_strict(self) -> None:
         # ``==1.0`` matches 1.0+local; the strict singleton does not.
@@ -634,6 +647,37 @@ class TestPrereleaseRegion:
         assert u.contains("1.0a1")
         assert list(u.filter(["1.0a1", "3.0"], prereleases=False)) == ["3.0"]
 
+    @pytest.mark.parametrize("reverse", [False, True])
+    @pytest.mark.parametrize("prereleases", [None, False, True])
+    def test_named_literal_prerelease_inside_union_bounds(
+        self, reverse: bool, prereleases: bool | None
+    ) -> None:
+        broad = vr(">=1,<2", prereleases=prereleases)
+        literal = vr("===1.5a1", prereleases=prereleases)
+        combined = literal | broad if reverse else broad | literal
+        versions = ["1.5a1", "1.5a01", "1.5a2", "1.6"]
+        expected = {
+            None: ["1.5a1", "1.6"],
+            False: ["1.6"],
+            True: versions,
+        }
+        assert list(combined.filter(versions)) == expected[prereleases]
+
+    def test_overlapping_literal_opt_in_survives_narrowing(self) -> None:
+        combined = vr(">=1,<2") | vr("===1.5a1")
+        versions = ["1.5a1", "1.5a2", "1.6"]
+        for narrowed in (combined & vr(">=1.4"), combined - vr(">=1.7")):
+            assert list(narrowed.filter(versions)) == ["1.5a1", "1.6"]
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_union_does_not_turn_rejected_literal_into_opt_in(
+        self, reverse: bool
+    ) -> None:
+        broad = vr(">=1,<2")
+        excluded = broad - vr("===1.5a1")
+        combined = excluded | broad if reverse else broad | excluded
+        assert list(combined.filter(["1.5a1", "1.6"])) == ["1.6"]
+
     def test_difference_by_empty_preserves_empty_self(self) -> None:
         # ``a - empty()`` returns a unchanged even when a is itself empty but
         # carries provenance: ``~full()`` keeps its arbitrary flag for involution,
@@ -847,6 +891,19 @@ class TestSetRelations:
         assert vr(">=1.0,<2.0").is_disjoint(vr(">=2.0,<3.0"))
         # ``[1, 2]`` and ``[2, 3)`` both admit 2.0.
         assert not vr(">=1.0,<=2.0").is_disjoint(vr(">=2.0,<3.0"))
+
+    @pytest.mark.parametrize(
+        ("include_upper", "include_lower", "disjoint"),
+        [(True, True, False), (False, True, True), (True, False, True)],
+    )
+    def test_disjoint_shared_version_bound(
+        self, include_upper: bool, include_lower: bool, disjoint: bool
+    ) -> None:
+        left = VersionRange.from_bounds("1.0", "2.0", include_upper=include_upper)
+        right = VersionRange.from_bounds("2.0.0", "3.0", include_lower=include_lower)
+
+        assert left.is_disjoint(right) is disjoint
+        assert right.is_disjoint(left) is disjoint
 
     def test_subset_true(self) -> None:
         assert vr(">=1.5,<1.8").is_subset(vr(">=1.0,<2.0"))
@@ -2148,6 +2205,13 @@ class TestBoundaryCanonicalization:
         assert a._bounds == b._bounds
         assert len({a, b}) == 1
 
+    def test_boundary_reuses_its_successor(self) -> None:
+        boundary = BoundaryVersion(Version("1a1"), BoundaryKind.AFTER_POSTS)
+        successor = boundary.successor
+
+        assert successor == Version("1a2.dev0")
+        assert boundary.successor is successor
+
     def test_upper_bound_folds_to_boundary(self) -> None:
         # The exclusive-upper mirror: ``<1.0a2.dev0`` ends at AFTER_POSTS(1.0a1).
         assert "1.0a1[AFTER_POSTS]" in repr(vr("<1.0a2.dev0"))
@@ -2922,3 +2986,382 @@ class TestFromBounds:
         assert VersionRange.from_bounds("0.dev0") == VersionRange.full(
             admit_arbitrary=False
         )
+
+
+@pytest.mark.parametrize(
+    "roundtrip",
+    [
+        copy,
+        deepcopy,
+        *[
+            lambda r, protocol=protocol: pickle.loads(pickle.dumps(r, protocol))
+            for protocol in range(pickle.HIGHEST_PROTOCOL + 1)
+        ],
+    ],
+)
+@pytest.mark.parametrize("prereleases", [None, False, True])
+@pytest.mark.parametrize(
+    "spec", ["", ">=2,<1", ">=1,<2", "===wat", "===1.0a1", ">=2.0b1,<3"]
+)
+@pytest.mark.parametrize("complement", [False, True])
+def test_copy_and_pickle_preserve_state(
+    roundtrip: Callable[[VersionRange], VersionRange],
+    prereleases: bool | None,
+    spec: str,
+    complement: bool,
+) -> None:
+    original = vr(spec, prereleases)
+    if complement:
+        original = ~original
+    clone = roundtrip(original)
+    assert clone is not original
+    assert clone == original
+    assert hash(clone) == hash(original)
+    candidates = ["wat", "1.0a1", "1.0", "1.5b1", "1.5", "2.0b1", "2.5", "3.0"]
+    assert [clone.contains(v) for v in candidates] == [
+        original.contains(v) for v in candidates
+    ]
+    assert list(clone.filter(candidates)) == list(original.filter(candidates))
+    assert (clone | original) == (original | original)
+    assert (clone & original) == (original & original)
+    assert ~clone == ~original
+
+
+class DerivedRange(VersionRange):
+    extra: list[int]
+    owner: VersionRange
+
+
+def test_copy_and_pickle_subclass_state() -> None:
+    original = DerivedRange.from_bounds("1", "2")
+    assert isinstance(original, DerivedRange)
+    original.extra = [1]
+    original.owner = original
+    shallow = copy(original)
+    assert type(shallow) is DerivedRange
+    assert shallow.extra is original.extra
+    assert shallow.owner is original
+    for clone in [deepcopy(original), pickle.loads(pickle.dumps(original))]:
+        assert isinstance(clone, DerivedRange)
+        assert clone == original
+        assert clone.extra == original.extra
+        assert clone.extra is not original.extra
+        assert clone.owner is clone
+
+
+def test_short_filter_on_many_intervals_skips_the_full_index() -> None:
+    r = vr(",".join(f"!={major}.*" for major in range(1, 128, 2)))
+    assert list(r.filter(["128", "127"])) == ["128"]
+    assert isinstance(r._search_bounds, IntervalIndex)
+    assert not r._search_bounds._edges
+
+
+def test_membership_and_filter_share_a_disjoint_range_index() -> None:
+    r = vr("!=1.*,!=3.*,!=5.*,!=7.*")
+    candidates = ["2", "3", "4", "5", "6", "7", "8"]
+    assert [v for v in candidates if v in r] == ["2", "4", "6", "8"]
+
+    assert isinstance(r._search_bounds, IntervalIndex)
+    edges = r._search_bounds._edges
+    assert edges
+    assert list(r.filter(reversed(candidates))) == ["8", "6", "4", "2"]
+    assert r._search_bounds._edges is edges
+
+
+def test_pickle_has_no_private_references() -> None:
+    original = ~vr(">1.0a1,!=1.5,<2")
+    data = pickle.dumps(original, pickle.HIGHEST_PROTOCOL)
+    assert list(original.filter(["1", "1.5", "2", "3"])) == ["1.5", "2", "3"]
+    assert pickle.dumps(original, pickle.HIGHEST_PROTOCOL) == data
+    assert pickle.loads(data) == original
+    assert b"_ranges" not in data
+    assert b"BoundaryVersion" not in data
+    assert b"packaging.version" not in data
+
+
+# Protocol 4 pickle of ~vr("===1.5") & vr(">1a1,!=2.*,<4"), from 126bc239ab.
+_VERSION_RANGE_PICKLE = (
+    b"\x80\x04\x95\xd0\x00\x00\x00\x00\x00\x00\x00\x8c\x10packaging.r"
+    b"anges\x94\x8c\x16_restore_version"
+    b"_range\x94\x93\x94h\x00\x8c\x0cVersionRang"
+    b"e\x94\x93\x94(\x8c\x031a1\x94\x8c\x0bAFTER_POSTS"
+    b"\x94\x86\x94\x89\x86\x94\x8c\x062.dev0\x94\x89\x86\x94\x86\x94\x8c\x063."
+    b"dev0\x94\x88\x86\x94\x8c\x064.dev0\x94\x89\x86\x94\x86\x94\x86\x94"
+    b"\x8c\x031a1\x94h\x06\x86\x94\x89\x86\x94\x8c\x062.dev0\x94\x89\x86"
+    b"\x94\x86\x94\x8c\x063.dev0\x94\x88\x86\x94\x8c\x064.dev0\x94"
+    b"\x89\x86\x94\x86\x94\x86\x94]\x94]\x94\x8c\x031.5\x94a\x89Nt\x94\x86\x94"
+    b"R\x94."
+)
+
+
+def test_load_version_range_pickle() -> None:
+    restored = pickle.loads(_VERSION_RANGE_PICKLE)
+    assert type(restored) is VersionRange
+    candidates = ["1a1", "1a2", "1", "1.5", "2", "3", "4"]
+    assert list(restored.filter(candidates)) == ["1a2", "1", "3"]
+
+
+class SlottedRange(VersionRange):
+    __slots__ = ("__label", "optional", "owner")
+    owner: VersionRange
+
+    def set_label(self, value: list[str]) -> None:
+        self.__label = value
+
+    def get_label(self) -> list[str]:
+        return self.__label
+
+
+class InheritedSlottedRange(SlottedRange):
+    __slots__ = ("tag",)
+    tag: str
+
+
+class MixedSlottedRange(SlottedRange):
+    tag: str
+
+
+class StateHookRange(VersionRange):
+    label: list[str]
+    owner: VersionRange
+
+    def __getstate__(self) -> tuple[list[str], VersionRange]:
+        return self.label, self.owner
+
+    def __setstate__(self, state: tuple[list[str], VersionRange]) -> None:
+        self.label, self.owner = state
+
+
+@pytest.mark.parametrize(
+    "cls", [SlottedRange, InheritedSlottedRange, MixedSlottedRange]
+)
+@pytest.mark.parametrize(
+    "roundtrip",
+    [
+        copy,
+        deepcopy,
+        *[
+            lambda r, protocol=protocol: pickle.loads(pickle.dumps(r, protocol))
+            for protocol in range(2, pickle.HIGHEST_PROTOCOL + 1)
+        ],
+    ],
+)
+def test_copy_and_pickle_extra_slots(
+    cls: type[SlottedRange], roundtrip: Callable[[VersionRange], VersionRange]
+) -> None:
+    original = cls.from_bounds("1", "2")
+    assert isinstance(original, SlottedRange)
+    original.set_label(["constraint"])
+    original.owner = original
+    if isinstance(original, (InheritedSlottedRange, MixedSlottedRange)):
+        original.tag = "extra"
+    clone = roundtrip(original)
+    assert isinstance(clone, SlottedRange)
+    assert type(clone) is cls
+    assert clone == original
+    assert clone.get_label() == ["constraint"]
+    assert not hasattr(clone, "optional")
+    if isinstance(clone, (InheritedSlottedRange, MixedSlottedRange)):
+        assert clone.tag == "extra"
+    if roundtrip is copy:
+        assert clone.get_label() is original.get_label()
+        assert clone.owner is original
+    else:
+        assert clone.get_label() is not original.get_label()
+        assert clone.owner is clone
+
+
+@pytest.mark.parametrize(
+    "roundtrip",
+    [
+        copy,
+        deepcopy,
+        *[
+            lambda r, protocol=protocol: pickle.loads(pickle.dumps(r, protocol))
+            for protocol in range(2, pickle.HIGHEST_PROTOCOL + 1)
+        ],
+    ],
+)
+def test_copy_and_pickle_state_hooks(
+    roundtrip: Callable[[VersionRange], VersionRange],
+) -> None:
+    original = StateHookRange.from_bounds("1", "2")
+    assert isinstance(original, StateHookRange)
+    original.label = ["constraint"]
+    original.owner = original
+    clone = roundtrip(original)
+    assert isinstance(clone, StateHookRange)
+    assert clone == original
+    assert clone.label == ["constraint"]
+    if roundtrip is copy:
+        assert clone.label is original.label
+        assert clone.owner is original
+    else:
+        assert clone.label is not original.label
+        assert clone.owner is clone
+
+
+@pytest.fixture(params=["copy", "deepcopy", *range(2, pickle.HIGHEST_PROTOCOL + 1)])
+def roundtrip_range(
+    request: pytest.FixtureRequest,
+) -> Callable[[VersionRange], VersionRange]:
+    operation: object = request.param
+
+    def roundtrip(value: VersionRange) -> VersionRange:
+        if operation == "copy":
+            return copy(value)
+        if operation == "deepcopy":
+            return deepcopy(value)
+        assert isinstance(operation, int)
+
+        result = pickle.loads(pickle.dumps(value, operation))
+        assert isinstance(result, VersionRange)
+        return result
+
+    return roundtrip
+
+
+class CachedRange(VersionRange):
+    """Recreate a transient cache in __new__."""
+
+    label: str
+    cache: dict[str, str]
+
+    def __new__(cls, label: str = "default") -> Self:
+        instance = cls.full()
+        assert isinstance(instance, cls)
+        instance.label = label
+        instance.cache = {"label": label}
+        return instance
+
+    def __getstate__(self) -> str:
+        return self.label
+
+    def __setstate__(self, state: str) -> None:
+        self.label = state
+
+
+class PositionalCachedRange(CachedRange):
+    def __getnewargs__(self) -> tuple[str]:
+        return (self.label,)
+
+
+class KeywordCachedRange(CachedRange):
+    def __new__(cls, *, label: str) -> Self:
+        return super().__new__(cls, label)
+
+    def __getnewargs_ex__(self) -> tuple[tuple[()], dict[str, str]]:
+        return (), {"label": self.label}
+
+
+@pytest.mark.parametrize(
+    ("cls", "args", "kwargs"),
+    [
+        (CachedRange, (), {}),
+        (PositionalCachedRange, ("positional",), {}),
+        (KeywordCachedRange, (), {"label": "keyword"}),
+    ],
+)
+def test_copy_and_pickle_recreate_transient_state(
+    roundtrip_range: Callable[[VersionRange], VersionRange],
+    cls: type[CachedRange],
+    args: tuple[str, ...],
+    kwargs: dict[str, str],
+) -> None:
+    original = cls(*args, **kwargs)
+    original.cache["stale"] = "discard"
+
+    clone = roundtrip_range(original)
+
+    assert isinstance(clone, CachedRange)
+    assert type(clone) is cls
+    assert clone == original
+    assert clone.label == original.label
+    assert clone.cache == {"label": original.label}
+
+
+class SetstateRange(VersionRange):
+    """Restore the default dictionary and slots, then initialize a cache."""
+
+    label: str
+    cache: dict[str, bool]
+
+    def __setstate__(
+        self, state: tuple[dict[str, object] | None, dict[str, object]]
+    ) -> None:
+        attributes, slots = state
+        if attributes is not None:
+            self.__dict__.update(attributes)
+        for name, value in slots.items():
+            setattr(self, name, value)
+        self.cache = {}
+
+
+@pytest.mark.parametrize("with_label", [False, True])
+def test_copy_and_pickle_preserve_default_setstate(
+    roundtrip_range: Callable[[VersionRange], VersionRange], with_label: bool
+) -> None:
+    original = SetstateRange.from_bounds("1", "2")
+    assert isinstance(original, SetstateRange)
+    if with_label:
+        original.label = "constraint"
+
+    clone = roundtrip_range(original)
+
+    assert isinstance(clone, SetstateRange)
+    assert clone == original
+    assert clone.cache == {}
+    if with_label:
+        assert clone.label == "constraint"
+
+
+class StaticStateRange(VersionRange):
+    label: str
+
+    @staticmethod
+    def __getstate__() -> dict[str, str]:
+        return {"label": "constraint"}
+
+
+class ClassStateRange(VersionRange):
+    label: str
+
+    @classmethod
+    def __getstate__(cls) -> dict[str, str]:
+        return {"label": cls.__name__}
+
+
+@pytest.mark.parametrize(
+    ("cls", "label"),
+    [(StaticStateRange, "constraint"), (ClassStateRange, "ClassStateRange")],
+)
+def test_copy_and_pickle_bind_getstate(
+    roundtrip_range: Callable[[VersionRange], VersionRange],
+    cls: type[StaticStateRange | ClassStateRange],
+    label: str,
+) -> None:
+    original = cls.from_bounds("1", "2")
+
+    clone = roundtrip_range(original)
+
+    assert isinstance(clone, (StaticStateRange, ClassStateRange))
+    assert type(clone) is cls
+    assert clone == original
+    assert clone.label == label
+
+
+class ReducedRange(VersionRange):
+    def __reduce__(self) -> str | tuple[Callable[[], VersionRange], tuple[()]]:
+        if self.is_empty:
+            return "REDUCED_EMPTY_RANGE"
+        return type(self).empty, ()
+
+
+REDUCED_EMPTY_RANGE = ReducedRange.empty()
+
+
+def test_copy_and_pickle_preserve_custom_reduction(
+    roundtrip_range: Callable[[VersionRange], VersionRange],
+) -> None:
+    assert roundtrip_range(ReducedRange.full()).is_empty
+    assert roundtrip_range(REDUCED_EMPTY_RANGE) is REDUCED_EMPTY_RANGE

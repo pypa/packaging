@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+__lazy_modules__ = {
+    "email.header",
+    "email.parser",
+    "keyword",
+    "pathlib",
+    f"{__spec__.parent}",
+    f"{__spec__.parent}.errors",
+}
+
 import email.header
 import email.message
 import email.parser
@@ -26,7 +35,7 @@ if typing.TYPE_CHECKING:
     from .licenses import NormalizedLicenseExpression
     from .version import Version
 
-T = typing.TypeVar("T")
+_T_co = typing.TypeVar("_T_co", covariant=True)
 
 
 __all__ = [
@@ -505,7 +514,7 @@ def parse_email(data: bytes | str) -> tuple[RawMetadata, dict[str, list[str]]]:
             unparsed[name] = value
 
     # We need to support getting the Description from the message payload in
-    # addition to getting it from the the headers. This does mean, though, there
+    # addition to getting it from the headers. This does mean, though, there
     # is the possibility of it being set both ways, in which case we put both
     # in 'unparsed' since we don't know which is right.
     try:
@@ -554,7 +563,7 @@ _MetadataVersion = Literal[
 _REQUIRED_ATTRS = frozenset(["metadata_version", "name", "version"])
 
 
-class _Validator(Generic[T]):
+class _Validator(Generic[_T_co]):
     """Validate a metadata field.
 
     All _process_*() methods correspond to a core metadata field. The method is
@@ -579,7 +588,7 @@ class _Validator(Generic[T]):
         self.name = name
         self.raw_name = _RAW_TO_EMAIL_MAPPING[name]
 
-    def __get__(self, instance: Metadata, _owner: type[Metadata]) -> T:
+    def __get__(self, instance: Metadata, _owner: type[Metadata]) -> _T_co:
         # With Python 3.8, the caching can be replaced with functools.cached_property().
         # No need to check the cache as attribute lookup will resolve into the
         # instance's __dict__ before __get__ is called.
@@ -588,11 +597,13 @@ class _Validator(Generic[T]):
 
         # To make the _process_* methods easier, we'll check if the value is None
         # and if this field is NOT a required attribute, and if both of those
-        # things are true, we'll skip the the converter. This will mean that the
+        # things are true, we'll skip the converter. This will mean that the
         # converters never have to deal with the None union.
         if self.name in _REQUIRED_ATTRS or value is not None:
             try:
-                converter: Callable[[Any], T] = getattr(self, f"_process_{self.name}")
+                converter: Callable[[Any], _T_co] = getattr(
+                    self, f"_process_{self.name}"
+                )
             except AttributeError:
                 pass
             else:
@@ -604,7 +615,7 @@ class _Validator(Generic[T]):
         except KeyError:
             pass
 
-        return cast("T", value)
+        return cast("_T_co", value)
 
     def _invalid_metadata(
         self, msg: str, cause: Exception | None = None
@@ -853,7 +864,7 @@ class Metadata:
                         # Can't use getattr() as that triggers descriptor protocol which
                         # will fail due to no value for the instance argument.
                         try:
-                            field_metadata_version = cls.__dict__[key].added
+                            field_metadata_version = Metadata.__dict__[key].added
                         except KeyError:
                             exc = InvalidMetadata(key, f"unrecognized field: {key!r}")
                             collector.error(exc)
@@ -1026,7 +1037,7 @@ class Metadata:
         """
         Return an RFC822 message with the metadata.
         """
-        for name, validator in self.__class__.__dict__.items():
+        for name, validator in Metadata.__dict__.items():
             if isinstance(validator, _Validator) and name != "description":
                 value = getattr(self, name)
                 email_name = _RAW_TO_EMAIL_MAPPING[name]
