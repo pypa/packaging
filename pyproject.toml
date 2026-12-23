@@ -165,6 +165,8 @@ downstream-tox = [
     "argcomplete",
     "docutils>=0.23",
     "editables",
+    # tox 4.67.9 passes multiple discovery paths as one colon-separated value.
+    "virtualenv<21.17.4",
     { include-group = "editable-build" },
     { include-group = "installer" },
 ]

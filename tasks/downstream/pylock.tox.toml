@@ -1529,7 +1529,7 @@ sha256 = "0845808a985976acbceaa1fbb871c7fac4fb28ae75453232970e9c2c2866dbf4"
 
 [[packages]]
 name = "virtualenv"
-version = "21.18.1"
+version = "21.17.3"
 requires-python = ">=3.10"
 dependencies = [
     { name = "distlib" },
@@ -1541,13 +1541,13 @@ dependencies = [
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "virtualenv-21.18.1-py3-none-any.whl"
-upload-time = 2026-12-15T00:13:58.834303+00:00
-url = "https://files.pythonhosted.org/packages/bb/6b/8cbe09069637bb76cf5ef86bef7c273fdd95a7f10b9584b365e34494eb47/virtualenv-21.18.1-py3-none-any.whl"
-size = 3014262
+name = "virtualenv-21.17.3-py3-none-any.whl"
+upload-time = 2026-12-10T18:42:49.778169+00:00
+url = "https://files.pythonhosted.org/packages/16/83/2823838178d413f0df94897a26da827f539fbb40b139f86c6fcbb17d3d09/virtualenv-21.17.3-py3-none-any.whl"
+size = 3012291
 
 [packages.wheels.hashes]
-sha256 = "db604e21fd6dcdac97f0da4eb01b884f06d3845734cfbda90dbe2d59ad410cf7"
+sha256 = "f5b1a2beba2fcb0c0c2a2eed7ba25af330f213d67b31eb6ffca64a3151fe7997"
 
 [[packages]]
 name = "waitress"
@@ -1632,7 +1632,7 @@ sha256 = "6260ccc856a2c561b20341a74a8c1d9bb13916f6b52e880f336a0ddf61a1b726"
 
 [tool.nab]
 nab-version = "0.0.35"
-created-at = 2026-12-23T18:46:42.420711+00:00
+created-at = 2026-12-23T18:58:15.885327+00:00
 command-line = [
     "nab",
     "lock",
@@ -1649,6 +1649,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "b432f4724ad16c78564658c179cfec266e86e3a87f669593505318165c7bbe4f"
-selection-inputs-sha256 = "c70ddd80e9772c2936ebf3ae1f09989cdbf9e5db4f062cfac4272d2657589c61"
-contents-sha256 = "d309bc57235843bdb308b516672dd220586a38acea7569ad93e0373fbed0362b"
+all-inputs-sha256 = "ca82f3e7dfc194e18aa128ef5b9ba35b5c0c54e28a4c261738b66aac49d0991d"
+selection-inputs-sha256 = "1f4f1298e6e5496277f755daf4266e116a5d24a674d8ef5b644ee57b71ab35c6"
+contents-sha256 = "d1b30efd6e64c5bb19ec835d758e16a78d7320012a04a73e83ef66a158615354"
