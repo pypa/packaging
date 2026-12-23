@@ -26,6 +26,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from importlib.machinery import EXTENSION_SUFFIXES
 from typing import (
     TYPE_CHECKING,
+    Protocol,
     TypeVar,
     cast,
 )
@@ -33,7 +34,6 @@ from typing import (
 from . import _manylinux, _musllinux
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from collections.abc import Set as AbstractSet
 
 
@@ -1168,9 +1168,13 @@ def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
     yield from compatible_tags(interpreter=interp)
 
 
-def create_compatible_tags_selector(
-    tags: Iterable[Tag],
-) -> Callable[[Iterable[tuple[_T, AbstractSet[Tag]]]], Iterator[_T]]:
+class _TagsSelector(Protocol):
+    def __call__(
+        self, /, tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]]
+    ) -> Iterator[_T]: ...
+
+
+def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     """Create a callable to select things compatible with supported tags.
 
     This function accepts an ordered sequence of tags, with the preferred

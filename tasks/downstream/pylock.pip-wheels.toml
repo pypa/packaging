@@ -293,16 +293,14 @@ size = 1256281
 sha256 = "e147c0549f27767ba362f9da434eab9c5dc0045d5304feb602a0af001089fc51"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:41:29.800624+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:42.420711+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.pip-wheels.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "pip-wheels",
     "--upgrade",
@@ -313,6 +311,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "9d6e89d433bc4f6b85f8fe5ca3ac691e8943f4a28eac2c00c5e9900760f276f7"
-selection-inputs-sha256 = "2fd7179651e08777735635abc59ffaf8a983666ae941cd81bfdf2c705b047b29"
+all-inputs-sha256 = "874b736502fcd52d613930e968f9b76092e6796f1afd09533c503fae728f794c"
+selection-inputs-sha256 = "4de328c14f1e017bbe92341e2b6c2194134b578cb81927f5a5ff58de9613cf4b"
 contents-sha256 = "32824a9361b3dfc6c7742c98f5a5bc8baa2b9ca857e52219316053ca42db2bcb"

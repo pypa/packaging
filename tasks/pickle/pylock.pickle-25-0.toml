@@ -75,15 +75,13 @@ size = 66469
 sha256 = "29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:40:56.412309+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:40.796103+00:00
 command-line = [
     "nab",
     "lock",
     "--output",
     "tasks/pickle/pylock.pickle-25-0.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "pickle-25-0",
     "--upgrade",
@@ -104,6 +102,6 @@ package-metadata-overrides = [
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "d8c019e494adc6e2e4ba18db6f2823bb5b63854abff26bd20ac5ddf81a7d140a"
-selection-inputs-sha256 = "948dd08b28c7ea01d867894162634742e1d67ef1161318e23b2b11fb769a4527"
+all-inputs-sha256 = "34c6dac92820ccc22c7356237c0769b18c332ced36c27ea141ee9483d60d96ef"
+selection-inputs-sha256 = "96ed26fdfbde53c498a14abb089b1c79ca8a022c77c7ba97a0556c65c5a4f4d6"
 contents-sha256 = "d91ad82d929e9862517b257a04f9bd3ea2d8684aa6b9f0f0fd9c7290d8962f13"

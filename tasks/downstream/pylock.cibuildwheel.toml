@@ -22,18 +22,18 @@ sha256 = "91d73a23a3e51711919c1c899083890cdecffc91d8c088942725ac13e9dcfffa"
 
 [[packages]]
 name = "bracex"
-version = "3.2.4"
-requires-python = ">=3.11"
+version = "3.3"
+requires-python = ">=3.11.5"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "bracex-3.2.4-py3-none-any.whl"
-upload-time = 2026-11-20T13:05:35.996879+00:00
-url = "https://files.pythonhosted.org/packages/a1/5b/7b404360cc0946686cae68ee564d859a7c57379d190c88edec18fcdc9396/bracex-3.2.4-py3-none-any.whl"
-size = 14207
+name = "bracex-3.3-py3-none-any.whl"
+upload-time = 2026-12-15T03:16:55.069586+00:00
+url = "https://files.pythonhosted.org/packages/df/6e/b660069dcfb32f365e8cb32f8e48e43ee95579793dd893ce7c3356376a80/bracex-3.3-py3-none-any.whl"
+size = 14911
 
 [packages.wheels.hashes]
-sha256 = "82e9e738b63fca213c33211d30b0b1ca330896a1091736e78da2c1bcda93ab30"
+sha256 = "a8d16ccfe690758fda1d82da2301e7f368a9925a76fe83986d218eacb13af0e9"
 
 [[packages]]
 name = "build"
@@ -134,18 +134,18 @@ sha256 = "f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"
 
 [[packages]]
 name = "filelock"
-version = "4.3.3"
+version = "4.6.1"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "filelock-4.3.3-py3-none-any.whl"
-upload-time = 2026-12-04T18:20:47.249748+00:00
-url = "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl"
-size = 245561
+name = "filelock-4.6.1-py3-none-any.whl"
+upload-time = 2026-12-15T00:35:51.727164+00:00
+url = "https://files.pythonhosted.org/packages/27/2d/cbdad25dc8ade52160e1fae87031eec54e819efe1e8d2ea59e7c48428c22/filelock-4.6.1-py3-none-any.whl"
+size = 250431
 
 [packages.wheels.hashes]
-sha256 = "a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3"
+sha256 = "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091"
 
 [[packages]]
 name = "flit-core"
@@ -279,33 +279,33 @@ sha256 = "a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189"
 
 [[packages]]
 name = "pip"
-version = "26.3"
+version = "26.3.1"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "pip-26.3-py3-none-any.whl"
-upload-time = 2026-11-02T20:34:25.728168+00:00
-url = "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl"
-size = 1950951
+name = "pip-26.3.1-py3-none-any.whl"
+upload-time = 2026-12-10T06:47:33.919026+00:00
+url = "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
+size = 1951159
 
 [packages.wheels.hashes]
-sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+sha256 = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
 
 [[packages]]
 name = "platformdirs"
-version = "4.14.9"
+version = "4.15.1"
 requires-python = ">=3.11"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "platformdirs-4.14.9-py3-none-any.whl"
-upload-time = 2026-11-27T20:53:43.511716+00:00
-url = "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl"
-size = 94272
+name = "platformdirs-4.15.1-py3-none-any.whl"
+upload-time = 2026-12-15T00:35:14.959642+00:00
+url = "https://files.pythonhosted.org/packages/7f/ce/807b8c140698bef8dcd0d878ac05772db37971ba7c31f735aaba62632987/platformdirs-4.15.1-py3-none-any.whl"
+size = 95574
 
 [packages.wheels.hashes]
-sha256 = "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea"
+sha256 = "0240841bd188c9faa801d410c660650f3996f9e88c630ac94a3e7d9649f0b630"
 
 [[packages]]
 name = "pluggy"
@@ -412,22 +412,23 @@ sha256 = "c42667e5cdadb151aeb5b26d114aff6bdf5a907f176a007a30b940d3d865b5c2"
 
 [[packages]]
 name = "pytest-xdist"
-version = "3.8.0"
-requires-python = ">=3.9"
+version = "3.9.0"
+requires-python = ">=3.10"
 dependencies = [
     { name = "execnet" },
+    { name = "pluggy" },
     { name = "pytest" },
 ]
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "pytest_xdist-3.8.0-py3-none-any.whl"
-upload-time = 2025-07-01T13:30:56.632054+00:00
-url = "https://files.pythonhosted.org/packages/ca/31/d4e37e9e550c2b92a9cbc2e4d0b7420a27224968580b5a447f420847c975/pytest_xdist-3.8.0-py3-none-any.whl"
-size = 46396
+name = "pytest_xdist-3.9.0-py3-none-any.whl"
+upload-time = 2026-12-11T10:54:02.553300+00:00
+url = "https://files.pythonhosted.org/packages/65/9e/9993bf7c539a34201a31328348358bab41816f938a448eb59f25b31a2f73/pytest_xdist-3.9.0-py3-none-any.whl"
+size = 48406
 
 [packages.wheels.hashes]
-sha256 = "202ca578cfeb7370784a8c33d6d05bc6e13b4f25b5053c30a152269fd10f0b88"
+sha256 = "e382b84c0dbd00d6183b03ca2e10a1f39778e0fadc9f36a50096417bbb577186"
 
 [[packages]]
 name = "setuptools"
@@ -522,16 +523,14 @@ size = 146469
 sha256 = "052118c8efb2b4cfb54485d328915b9e7b44da37c64b0998ca6aa21193dcb601"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:41:29.800624+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:42.420711+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.cibuildwheel.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "cibuildwheel",
     "--upgrade",
@@ -542,6 +541,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "92bcc1098582ad77edf4a2ee693b6195867457e9910603118f90c0d76c730663"
-selection-inputs-sha256 = "2b77b17ee6d7a64e20d5e2c28a1756b5e8df2b11080c6f83ac65c070179eada4"
-contents-sha256 = "0707f37902687be63858d8da9b6ec2339804efa9e2e7514dd822f3c2217fefee"
+all-inputs-sha256 = "05fd74316d291e7a1c04b9d3028d9fcc2a3554c177f7c37a7c8231e38a84ac4d"
+selection-inputs-sha256 = "35f91d293361b3c15bb1a3af57f3d7d2453736d83dfb490b8335fe823d158408"
+contents-sha256 = "f986448487036983d88b756374e8f237b02a77d5e52b909cc8d4976e8daceecb"

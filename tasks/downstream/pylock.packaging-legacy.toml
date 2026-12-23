@@ -76,18 +76,18 @@ sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
 
 [[packages]]
 name = "pip"
-version = "26.3"
+version = "26.3.1"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "pip-26.3-py3-none-any.whl"
-upload-time = 2026-11-02T20:34:25.728168+00:00
-url = "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl"
-size = 1950951
+name = "pip-26.3.1-py3-none-any.whl"
+upload-time = 2026-12-10T06:47:33.919026+00:00
+url = "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
+size = 1951159
 
 [packages.wheels.hashes]
-sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+sha256 = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
 
 [[packages]]
 name = "pluggy"
@@ -188,16 +188,14 @@ size = 33320
 sha256 = "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:41:29.800624+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:42.420711+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.packaging-legacy.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "packaging-legacy",
     "--upgrade",
@@ -208,6 +206,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "0154a6910f31a407e536db2ba63f7360407a22aa5c4e345e72f9eff47e4c054c"
-selection-inputs-sha256 = "f4f2bbef885056a8336d1b919809ba295505675cec1abaf50c539b3a7d1f0ab2"
-contents-sha256 = "47eaca47956e80c6b4edb2d0f85eec20d6099ef070a99f2ac62f77dee1ec19db"
+all-inputs-sha256 = "a6f4f3cf5c2d99172e1fbd4a066e9bea7f5ca8d33010b8303f976c55482153fb"
+selection-inputs-sha256 = "957d0e1c1573881a9a49524396c0fcb6c0743743155e6733607ec236b5507adb"
+contents-sha256 = "02c93a4d59dd9097158b6d790692f4189bcc9b9388e08ad54bea31021eacba32"
