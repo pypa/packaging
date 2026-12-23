@@ -568,9 +568,7 @@ class TestMacOSPlatforms:
         )
 
     @pytest.mark.parametrize("version", [(16, 0), (20, 0), (25, 3)])
-    def test_macos_missing_version_requested(
-        self, version: tags.AppleVersion
-    ) -> None:
+    def test_macos_missing_version_requested(self, version: tags.AppleVersion) -> None:
         # macOS 16-25 never existed, so no tags should be yielded for the
         # requested version; only for the versions that actually preceded it.
         platforms = list(tags.mac_platforms(version, "arm64"))
