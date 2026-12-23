@@ -32,6 +32,8 @@ wheel's filename and the tag set returned by
 :func:`~packaging.utils.parse_wheel_filename`. A wheel may have several tags;
 its best matching tag determines its position. Incompatible wheels are omitted.
 
+.. versionadded:: 26.1
+
 This example uses explicit target tags so the result is independent of the
 machine running it. The platform-specific wheel is preferred over the universal
 wheel, even though the universal wheel appears first in the input:
@@ -111,6 +113,7 @@ to the implementation to provide.
 
 
 .. autodata:: PythonVersion
+
 
 .. autodata:: AppleVersion
 
