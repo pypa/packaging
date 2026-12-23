@@ -76,18 +76,18 @@ sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
 
 [[packages]]
 name = "pip"
-version = "26.3"
+version = "26.3.1"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "pip-26.3-py3-none-any.whl"
-upload-time = 2026-11-02T20:34:25.728168+00:00
-url = "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl"
-size = 1950951
+name = "pip-26.3.1-py3-none-any.whl"
+upload-time = 2026-12-10T06:47:33.919026+00:00
+url = "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
+size = 1951159
 
 [packages.wheels.hashes]
-sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+sha256 = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
 
 [[packages]]
 name = "pluggy"
@@ -161,16 +161,14 @@ size = 22876
 sha256 = "a0461110b7865f9a271aa1b51e516c9a95de9d696734a2f71e3e78f46e1d4678"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:41:29.800624+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:42.420711+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.pyproject-metadata.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "pyproject-metadata",
     "--upgrade",
@@ -181,6 +179,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "48b08968bec80f3bc09082a8367017c78bfd50a8b4f25000a40d098a4def5b84"
-selection-inputs-sha256 = "e8d6c6022c1442ae5864507ecbb3995ac4fe17329fd3652d99e28de5cf0a0fa7"
-contents-sha256 = "23e3080b78a02f620a009d3eda97edbf5346db588c4ac843e343759a210b3561"
+all-inputs-sha256 = "a4f0c4b6af3ac18dc1648d593f588dfc467039df69843f842695893936ec230e"
+selection-inputs-sha256 = "f0c60de535555b8888fce6840fef94775b5e3118aa9aee1706afe29df9522695"
+contents-sha256 = "3796e028f9860aa020de7934a983998c4bf53e0944da9e4ca4c4fc31861c16c4"

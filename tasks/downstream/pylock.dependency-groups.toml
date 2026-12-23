@@ -76,18 +76,18 @@ sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
 
 [[packages]]
 name = "pip"
-version = "26.3"
+version = "26.3.1"
 requires-python = ">=3.10"
 index = "https://pypi.org/simple/"
 
 [[packages.wheels]]
-name = "pip-26.3-py3-none-any.whl"
-upload-time = 2026-11-02T20:34:25.728168+00:00
-url = "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl"
-size = 1950951
+name = "pip-26.3.1-py3-none-any.whl"
+upload-time = 2026-12-10T06:47:33.919026+00:00
+url = "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
+size = 1951159
 
 [packages.wheels.hashes]
-sha256 = "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+sha256 = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
 
 [[packages]]
 name = "pluggy"
@@ -141,16 +141,14 @@ size = 411776
 sha256 = "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588"
 
 [tool.nab]
-nab-version = "0.0.33"
-created-at = 2026-12-13T01:41:29.800624+00:00
+nab-version = "0.0.35"
+created-at = 2026-12-23T18:46:42.420711+00:00
 command-line = [
     "nab",
     "lock",
     "tasks/downstream/nab.toml",
     "--output",
     "tasks/downstream/pylock.dependency-groups.toml",
-    "--lock-policy",
-    "resolve",
     "--plan",
     "dependency-groups",
     "--upgrade",
@@ -161,6 +159,6 @@ python-specifier = ">=3.14,<3.15"
 
 [tool.nab.validation]
 version = 1
-all-inputs-sha256 = "fbc2e662cd28315168a2a9d305ac861844b1071456c6fce816ebefc13bef9b33"
-selection-inputs-sha256 = "76a7e7e4c2f8e3316c6ddaca5b0221311375635a98e4ca8a112c97efd1bbadaf"
-contents-sha256 = "bb5573f54f0d8a5747ca0c02dcfa7a38cfdb60d83afcca6e56679cb5f4ce9b86"
+all-inputs-sha256 = "28e846e8e6d09f012ceaf17a5b67a420e98115d945613295f3b2dace277c7268"
+selection-inputs-sha256 = "bc47a9bb043e2534ed6d4c155bb9fe3ecef596e35b522cabe504a439301c1098"
+contents-sha256 = "36b6ff49d2ffb9107d7aa478f7542b4dc55cf6c3490a8c7b1c5a83e8a69d1906"
