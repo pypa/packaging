@@ -68,7 +68,7 @@ lint = [
   "twine",
   { include-group = "editable-build" },
 ]
-locks = ["nab==0.0.33"]
+locks = ["nab==0.0.35"]
 
 [tool.flit.sdist]
 include = ["tests/", "docs/", "CHANGELOG.rst"]
