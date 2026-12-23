@@ -770,8 +770,6 @@ def mac_platforms(
         minor_version = 0
         for major_version in range(version[0], 10, -1):
             # In 2025, Apple renumbered all its platforms to version 26.
-            # macOS jumped from 15 to 26, skipping every major version in
-            # between. No platform tags can exist for those versions.
             if 15 < major_version < 26:
                 continue
             compat_version = major_version, minor_version
