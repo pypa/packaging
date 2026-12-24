@@ -322,7 +322,7 @@ def _eval_op(lhs: str, op: Op, rhs: str | AbstractSet[str], *, key: str) -> bool
 
 
 def _normalize(
-    lhs: str, rhs: str | AbstractSet[str], key: str
+    lhs: str, rhs: str | AbstractSet[str], key: str, op: Op
 ) -> tuple[str, str | AbstractSet[str]]:
     # PEP 685 - Comparison of extra names for optional distribution dependencies
     # https://peps.python.org/pep-0685/
@@ -331,6 +331,8 @@ def _normalize(
     if key == "extra":
         if not isinstance(rhs, str):
             raise UndefinedComparison(f"Marker 'extra' must be a string, not {rhs!r}.")
+        if op.value not in ("==", "!="):
+            raise UndefinedComparison(f"Undefined {op!r} on {lhs!r} and {rhs!r}.")
         return (lhs, rhs)
     if key in MARKERS_ALLOWING_SET:
         if isinstance(rhs, str):
@@ -404,11 +406,7 @@ def _evaluate_markers(
                     f"{environment_key}); it cannot appear on the left-hand "
                     f"side of {op.serialize()!r}."
                 )
-            lhs_value, rhs_value = _normalize(lhs_value, rhs_value, key=environment_key)
-            if environment_key == "extra" and op.serialize() not in ("==", "!="):
-                raise UndefinedComparison(
-                    f"Undefined {op!r} on {lhs_value!r} and {rhs_value!r}."
-                )
+            lhs_value, rhs_value = _normalize(lhs_value, rhs_value, environment_key, op)
             groups[-1].append(_eval_op(lhs_value, op, rhs_value, key=environment_key))
         elif marker == "or":
             groups.append([])
