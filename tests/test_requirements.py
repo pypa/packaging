@@ -40,6 +40,9 @@ EQUIVALENT_DEPENDENCIES = [
     # equal too (regression guard for the __hash__/__eq__ invariant).
     ("foo==1.0.0", "foo==1.0.0.0"),
     ("foo>=1.0", "foo>=1.0.0"),
+    # ... including in a set whose equivalent spellings sort differently as strings.
+    ("foo>=2,>=2!1.0,<3", "foo>=2.0,>=2!1.0,<3"),
+    ("foo!=1.0-1,!=1.0.5", "foo!=1.0.post1,!=1.0.5"),
     # Canonical-specifier hashing must hold alongside extras + marker.
     (
         'foo[a]==1.0.0; python_version>="3.8"',

@@ -2511,6 +2511,22 @@ class TestSpecifierSet:
         assert hash(SpecifierSet(specifier)) == hash(SpecifierSet(specifier))
 
     @pytest.mark.parametrize(
+        ("left", "right"),
+        [
+            (">=2,>=2!1.0,<3", ">=2.0,>=2!1.0,<3"),
+            ("!=1.0-1,!=1.0.5", "!=1.0.post1,!=1.0.5"),
+            (">=1.0a1,>=1.0.post1", ">=1.0.0a1,>=1.0.post1"),
+        ],
+    )
+    def test_equivalent_spellings_compare_and_hash_equal(
+        self, left: str, right: str
+    ) -> None:
+        # Each specifier has an equal partner, but the spellings sort differently
+        # as strings.
+        assert SpecifierSet(left) == SpecifierSet(right)
+        assert hash(SpecifierSet(left)) == hash(SpecifierSet(right))
+
+    @pytest.mark.parametrize(
         ("left", "right", "expected"), [(">2.0", "<5.0", ">2.0,<5.0")]
     )
     def test_specifiers_combine(self, left: str, right: str, expected: str) -> None:
