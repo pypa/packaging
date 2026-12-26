@@ -533,41 +533,49 @@ class Package:
             )
         for i, wheel in enumerate(package.wheels or []):
             try:
-                (name, version, _, _) = parse_wheel_filename(wheel.filename)
+                wheel_filename = wheel.filename
+            except Exception as e:
+                raise PylockValidationError(e, context=f"wheels[{i}]") from e
+            try:
+                (name, version, _, _) = parse_wheel_filename(wheel_filename)
             except Exception as e:
                 raise PylockValidationError(
-                    f"Invalid wheel filename {wheel.filename!r}",
+                    f"Invalid wheel filename {wheel_filename!r}",
                     context=f"wheels[{i}]",
                 ) from e
             if name != package.name:
                 raise PylockValidationError(
-                    f"Name in {wheel.filename!r} is not consistent with "
+                    f"Name in {wheel_filename!r} is not consistent with "
                     f"package name {package.name!r}",
                     context=f"wheels[{i}]",
                 )
             if package.version and version != package.version:
                 raise PylockValidationError(
-                    f"Version in {wheel.filename!r} is not consistent with "
+                    f"Version in {wheel_filename!r} is not consistent with "
                     f"package version {str(package.version)!r}",
                     context=f"wheels[{i}]",
                 )
         if package.sdist:
             try:
-                name, version = parse_sdist_filename(package.sdist.filename)
+                sdist_filename = package.sdist.filename
+            except Exception as e:
+                raise PylockValidationError(e, context="sdist") from e
+            try:
+                name, version = parse_sdist_filename(sdist_filename)
             except Exception as e:
                 raise PylockValidationError(
-                    f"Invalid sdist filename {package.sdist.filename!r}",
+                    f"Invalid sdist filename {sdist_filename!r}",
                     context="sdist",
                 ) from e
             if name != package.name:
                 raise PylockValidationError(
-                    f"Name in {package.sdist.filename!r} is not consistent with "
+                    f"Name in {sdist_filename!r} is not consistent with "
                     f"package name {package.name!r}",
                     context="sdist",
                 )
             if package.version and version != package.version:
                 raise PylockValidationError(
-                    f"Version in {package.sdist.filename!r} is not consistent with "
+                    f"Version in {sdist_filename!r} is not consistent with "
                     f"package version {str(package.version)!r}",
                     context="sdist",
                 )
