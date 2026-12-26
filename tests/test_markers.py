@@ -651,6 +651,144 @@ class TestMarker:
         assert str(Marker("extra == os_name")) == "extra == os_name"
         assert str(Marker("os_name == extra")) == "os_name == extra"
 
+    @pytest.mark.parametrize(
+        ("marker_string", "environment", "expected"),
+        [
+            # Both variables resolve to their environment values; the
+            # right-hand variable is not compared by name.
+            (
+                "os_name == sys_platform",
+                {"os_name": "linux", "sys_platform": "linux"},
+                True,
+            ),
+            (
+                "os_name == sys_platform",
+                {"os_name": "sys_platform", "sys_platform": "linux"},
+                False,
+            ),
+            (
+                "python_version == python_full_version",
+                {"python_version": "3.12", "python_full_version": "3.12"},
+                True,
+            ),
+            (
+                "python_version < python_full_version",
+                {"python_version": "3.12", "python_full_version": "3.12.1"},
+                True,
+            ),
+            ("extra == os_name", {"extra": "posix", "os_name": "posix"}, True),
+            ("os_name == extra", {"extra": "posix", "os_name": "posix"}, True),
+            # A set of selected extras compares set-wide against the other
+            # variable's value, in either operand order.
+            (
+                "extra == os_name",
+                {"extra": {"posix", "gpu"}, "os_name": "posix"},
+                True,
+            ),
+            (
+                "os_name == extra",
+                {"extra": {"posix", "gpu"}, "os_name": "Posix"},
+                True,
+            ),
+            (
+                "os_name != extra",
+                {"extra": {"posix", "gpu"}, "os_name": "posix"},
+                False,
+            ),
+            # A variable cannot be the membership operand of a set-valued
+            # marker: the rules require a string literal on the left, so
+            # this unsupported comparison is false even when the value
+            # matches, and ``not in`` is false too.
+            (
+                "os_name in extras",
+                {"os_name": "posix", "extras": {"posix"}},
+                False,
+            ),
+            (
+                "os_name not in dependency_groups",
+                {"os_name": "gpu", "dependency_groups": {"cpu"}},
+                False,
+            ),
+            # Neither operand is a variable: compare the literals directly
+            # instead of looking one of them up in the environment.
+            ("'a' == 'a'", {}, True),
+            ("'a' == 'b'", {}, False),
+            ("'a' in 'abc'", {}, True),
+        ],
+    )
+    def test_variable_compared_to_variable_evaluates(
+        self,
+        marker_string: str,
+        environment: dict[str, str | set[str]],
+        expected: bool,
+    ) -> None:
+        marker = Marker(marker_string)
+        assert marker.evaluate(environment, context="lock_file") is expected
+
+    @pytest.mark.parametrize(
+        "marker_string",
+        ["os_name == extras", "extras == os_name", "os_name == dependency_groups"],
+    )
+    def test_set_valued_variable_compared_to_variable_raises(
+        self, marker_string: str
+    ) -> None:
+        # Set-valued markers are only defined in the membership form, also
+        # when the other operand is a variable.
+        marker = Marker(marker_string)
+        environment = {"os_name": "gpu", "extras": {"gpu"}, "dependency_groups": set()}
+        with pytest.raises(UndefinedComparison):
+            marker.evaluate(environment, context="lock_file")
+
+    @pytest.mark.parametrize(
+        ("marker_string", "environment", "expected"),
+        [
+            # Default (metadata) context, where extra is a plain string.
+            ("extra == os_name", {"extra": "posix", "os_name": "posix"}, True),
+            ("extra == os_name", {"extra": "posix", "os_name": "nt"}, False),
+            ("os_name == extra", {"extra": "posix", "os_name": "posix"}, True),
+            ("os_name == extra", {"extra": "posix", "os_name": "nt"}, False),
+            # The non-extra side is canonicalized as an extra name.
+            (
+                "extra == os_name",
+                {"extra": "my-extra", "os_name": "My_Extra"},
+                True,
+            ),
+            # Against a version marker the comparison stays an extra-name
+            # comparison, not a version comparison: "3.12" vs "3.12.0" is
+            # not equal here, unlike python_version == "3.12.0".
+            (
+                "python_version == extra",
+                {"python_version": "3.12", "extra": "3.12.0"},
+                False,
+            ),
+            (
+                "extra == python_version",
+                {"python_version": "3.12", "extra": "3.12.0"},
+                False,
+            ),
+        ],
+    )
+    def test_extra_compared_to_variable_in_metadata_context(
+        self,
+        marker_string: str,
+        environment: dict[str, str],
+        expected: bool,
+    ) -> None:
+        marker = Marker(marker_string)
+        assert marker.evaluate(environment) is expected
+
+    @pytest.mark.parametrize("marker_string", ["extra == os_name", "os_name == extra"])
+    def test_extra_compared_to_non_string_variable_names_the_offender(
+        self, marker_string: str
+    ) -> None:
+        marker = Marker(marker_string)
+        environment = {"extra": "posix", "os_name": {"gpu"}}
+        with pytest.raises(
+            UndefinedComparison,
+            match=r"Marker 'os_name' must be a string, not \{'gpu'\}\.",
+        ):
+            marker.evaluate(environment, context="lock_file")
+
     def test_nested_extra_str_normalization(self) -> None:
         marker = Marker(
             '(extra == "Foo_Bar" or extra == "Baz") and python_version >= "3"'
