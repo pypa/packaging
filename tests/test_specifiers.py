@@ -3266,6 +3266,55 @@ class TestIsUnsatisfiable:
         result = bool(next(iter(ss.filter(_SAMPLE_VERSIONS)), None))
         assert result, f"Expected filter to match at least one version for {spec_str!r}"
 
+    @pytest.mark.parametrize("prereleases", [None, True])
+    def test_arbitrary_prerelease_uses_set_policy(
+        self, prereleases: bool | None
+    ) -> None:
+        ss = SpecifierSet(
+            [
+                Specifier("===1.a1", prereleases=False),
+                Specifier(">=0", prereleases=False),
+            ],
+            prereleases=prereleases,
+        )
+
+        assert ss.contains("1.a1")
+        assert not ss.is_unsatisfiable()
+        assert not ss.to_range().is_empty
+
+    def test_arbitrary_prerelease_and_with_standard_spec_prereleases_false(
+        self,
+    ) -> None:
+        """Combining === and a prereleases=False standard spec stays satisfiable."""
+        combined = SpecifierSet("===1.5a1") & SpecifierSet(
+            [Specifier(">=1.0", prereleases=False)]
+        )
+        assert not combined.is_unsatisfiable()
+        assert not combined.to_range().is_empty
+        assert combined.contains("1.5a1")
+
+    @pytest.mark.parametrize(
+        ("std_spec", "set_prereleases"),
+        [
+            (">=1.0", False),
+            (">=2.0", None),
+        ],
+    )
+    def test_arbitrary_prerelease_still_unsatisfiable_when_excluded(
+        self,
+        std_spec: str,
+        set_prereleases: bool | None,
+    ) -> None:
+        """Set-level prereleases=False or disjoint bounds remain unsatisfiable."""
+        ss = SpecifierSet(
+            [Specifier("===1.5a1"), Specifier(std_spec, prereleases=False)],
+            prereleases=set_prereleases,
+        )
+        assert ss.is_unsatisfiable()
+        assert ss.to_range().is_empty
+        assert not ss.contains("1.5a1")
+        assert list(ss.filter(["1.5a1"])) == []
+
     def test_and_preserves_unsatisfiable(self) -> None:
         combined = SpecifierSet(">=2.0") & SpecifierSet("<1.0")
         assert combined.is_unsatisfiable()
