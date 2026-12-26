@@ -288,6 +288,101 @@ class TestRawMetadata:
         assert raw["import_names"] == ["beaglevote", "_beaglevote ; private"]
         assert raw["import_namespaces"] == ["spam", "_bacon ; private"]
 
+    def test_parse_email_fast_path_avoids_email_parser(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        parser_calls = 0
+        original_parser = email.parser.Parser
+        original_bytes_parser = email.parser.BytesParser
+
+        def counting_parser(
+            *, policy: email.policy.Policy[email.message.Message]
+        ) -> email.parser.Parser:
+            nonlocal parser_calls
+            parser_calls += 1
+            return original_parser(policy=policy)
+
+        def counting_bytes_parser(
+            *, policy: email.policy.Policy[email.message.Message]
+        ) -> email.parser.BytesParser:
+            nonlocal parser_calls
+            parser_calls += 1
+            return original_bytes_parser(policy=policy)
+
+        monkeypatch.setattr(email.parser, "Parser", counting_parser)
+        monkeypatch.setattr(email.parser, "BytesParser", counting_bytes_parser)
+
+        sample_str = (
+            "Metadata-Version: 2.4\n"
+            "Name: demo\n"
+            "Version: 1.0\n"
+            "Author: Tarek Ziadé,\n"
+            "        Paris\n"
+            "Classifier: Topic :: Utilities\n"
+            "Classifier: License :: OSI Approved :: MIT License\n"
+            "X-Custom: val\n"
+            "\n"
+            "Body with UTF-8: café\n"
+        )
+        raw_str, unparsed_str = metadata.parse_email(sample_str)
+        raw_bytes, unparsed_bytes = metadata.parse_email(
+            (
+                "Metadata-Version: 2.4\n"
+                "Name: demo\n"
+                "Version: 1.0\n"
+                "\n"
+                "Body with UTF-8: café\n"
+            ).encode()
+        )
+        raw_empty, unparsed_empty = metadata.parse_email("")
+        raw_leading_nl, unparsed_leading_nl = metadata.parse_email("\nbody")
+
+        assert parser_calls == 0, (
+            f"expected 0 email.parser calls on fast path, saw {parser_calls}"
+        )
+        assert raw_str["name"] == "demo"
+        assert raw_str["author"] == "Tarek Ziadé,\n        Paris"
+        assert raw_str["classifiers"] == [
+            "Topic :: Utilities",
+            "License :: OSI Approved :: MIT License",
+        ]
+        assert raw_str["description"] == "Body with UTF-8: café\n"
+        assert unparsed_str == {"x-custom": ["val"]}
+        assert raw_bytes == {
+            "metadata_version": "2.4",
+            "name": "demo",
+            "version": "1.0",
+            "description": "Body with UTF-8: café\n",
+        }
+        assert not unparsed_bytes
+        assert raw_empty == {}
+        assert unparsed_empty == {}
+        assert raw_leading_nl == {"description": "body"}
+        assert unparsed_leading_nl == {}
+
+        class SubStr(str):
+            __slots__ = ()
+
+        raw_crlf, _ = metadata.parse_email(
+            "Name: demo\r\nClassifier: A\r\nclassifier: B\r\n\r\nbody"
+        )
+        assert raw_crlf == {
+            "name": "demo",
+            "classifiers": ["A", "B"],
+            "description": "body",
+        }
+        raw_kelvin, _ = metadata.parse_email("\u212aeywords: a, b\n")
+        assert raw_kelvin == {"description": "\u212aeywords: a, b\n"}
+        raw_surrogate, _ = metadata.parse_email("Name: demo\n\nbad\udcc0body")
+        assert raw_surrogate["name"] == "demo"
+        raw_leading_ws, _ = metadata.parse_email(" Name: demo\nVersion: 1.0\n")
+        assert raw_leading_ws == {"version": "1.0"}
+        raw_empty_cont, _ = metadata.parse_email("Name:\n  demo\n")
+        assert "name" in raw_empty_cont
+        raw_substr, _ = metadata.parse_email(SubStr("Name: demo\n"))
+        assert raw_substr == {"name": "demo"}
+        assert parser_calls == 6
+
 
 class TestInvalidMetadata:
     def test_pickle_roundtrip(self) -> None:

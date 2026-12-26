@@ -318,6 +318,128 @@ _RAW_TO_EMAIL_MAPPING = {raw: email for email, raw in _EMAIL_TO_RAW_MAPPING.item
 # CPython releases without the CVE-2024-6923 fix any ``str.splitlines``
 # boundary ends the header line, so fold all of them, not just "\n".
 _LINE_BOUNDARY_RE = re.compile(r"\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
+_HEADER_NAME_FULLMATCH = re.compile(r"[\x21-\x39\x3b-\x7e]+").fullmatch
+_MIME_PAYLOAD_HEADERS = frozenset(
+    ("content-type", "content-transfer-encoding", "mime-version")
+)
+
+
+def _fast_parse_email_headers(
+    data: bytes | str,
+) -> tuple[dict[str, list[str]], str] | None:
+    if type(data) is str:
+        text = data
+        is_bytes = False
+    elif type(data) is bytes:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        is_bytes = True
+    else:
+        return None
+
+    if "\r" in text:
+        return None
+
+    if not text:
+        return {}, ""
+
+    if text[0] == "\n":
+        header_block = ""
+        payload = text[1:]
+    else:
+        sep = text.find("\n\n")
+        if sep != -1:
+            header_block = text[:sep]
+            payload = text[sep + 2 :]
+        else:
+            header_block = text[:-1] if text[-1] == "\n" else text
+            payload = ""
+
+    if is_bytes:
+        if not header_block.isascii():
+            return None
+    elif not text.isascii():
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError:
+            return None
+
+    grouped: dict[str, list[str]] = {}
+    if header_block:
+        last_values: list[str] | None = None
+        for line in header_block.split("\n"):
+            first = line[0]
+            if first in (" ", "\t"):
+                if last_values is None or not last_values[-1]:
+                    return None
+                last_values[-1] = f"{last_values[-1]}\n{line}"
+                continue
+            colon = line.find(":")
+            if colon <= 0:
+                return None
+            hname = line[:colon]
+            lname = hname.lower()
+            if not (hname.isascii() and lname in _EMAIL_TO_RAW_MAPPING) and (
+                _HEADER_NAME_FULLMATCH(hname) is None or lname in _MIME_PAYLOAD_HEADERS
+            ):
+                return None
+            val = line[colon + 1 :].lstrip(" \t")
+            values = grouped.get(lname)
+            if values is None:
+                last_values = [val]
+                grouped[lname] = last_values
+            else:
+                values.append(val)
+                last_values = values
+
+    return grouped, payload
+
+
+def _decode_header_values(
+    headers: list[email.header.Header | str],
+) -> tuple[list[str], bool]:
+    value: list[str] = []
+    valid_encoding = True
+    for h in headers:
+        # It's unclear if this can return more types than just a Header or
+        # a str, so we'll just assert here to make sure.
+        assert isinstance(h, (email.header.Header, str))
+
+        # If it's a header object, we need to do our little dance to get
+        # the real data out of it. In cases where there is invalid data
+        # we're going to end up with mojibake, but there's no obvious, good
+        # way around that without reimplementing parts of the Header object
+        # ourselves.
+        #
+        # That should be fine since, if mojibacked happens, this key is
+        # going into the unparsed dict anyways.
+        if isinstance(h, email.header.Header):
+            # The Header object stores its data as chunks, and each chunk
+            # can be independently encoded, so we'll need to check each
+            # of them.
+            chunks: list[tuple[bytes, str | None]] = []
+            for binary, _encoding in email.header.decode_header(h):
+                try:
+                    binary.decode("utf8", "strict")
+                except UnicodeDecodeError:
+                    # Enable mojibake.
+                    encoding = "latin1"
+                    valid_encoding = False
+                else:
+                    encoding = "utf8"
+                chunks.append((binary, encoding))
+
+            # Turn our chunks back into a Header object, then let that
+            # Header object do the right thing to turn them into a
+            # string for us.
+            value.append(str(email.header.make_header(chunks)))
+        # This is already a string, so just add it.
+        else:
+            value.append(h)
+
+    return value, valid_encoding
 
 
 # This class is for writing RFC822 messages
@@ -382,79 +504,48 @@ def parse_email(data: bytes | str) -> tuple[RawMetadata, dict[str, list[str]]]:
     raw: dict[str, str | list[str] | dict[str, str]] = {}
     unparsed: dict[str, list[str]] = {}
 
-    if isinstance(data, str):
-        parsed = email.parser.Parser(policy=email.policy.compat32).parsestr(data)
+    fast = _fast_parse_email_headers(data)
+    parsed: email.message.Message | None
+    if fast is not None:
+        valid_headers, payload = fast
+        parsed = None
     else:
-        parsed = email.parser.BytesParser(policy=email.policy.compat32).parsebytes(data)
+        if isinstance(data, str):
+            parsed = email.parser.Parser(policy=email.policy.compat32).parsestr(data)
+        else:
+            parsed = email.parser.BytesParser(policy=email.policy.compat32).parsebytes(
+                data
+            )
 
-    # We have to wrap parsed.keys() in a set, because in the case of multiple
-    # values for a key (a list), the key will appear multiple times in the
-    # list of keys, but we're avoiding that by using get_all().
-    for name_with_case in frozenset(parsed.keys()):
-        # Header names in RFC are case insensitive, so we'll normalize to all
-        # lower case to make comparisons easier.
-        name = name_with_case.lower()
-
-        # We use get_all() here, even for fields that aren't multiple use,
-        # because otherwise someone could have e.g. two Name fields, and we
-        # would just silently ignore it rather than doing something about it.
-        headers = parsed.get_all(name) or []
-
-        # The way the email module works when parsing bytes is that it
-        # unconditionally decodes the bytes as ascii using the surrogateescape
-        # handler. When you pull that data back out (such as with get_all() ),
-        # it looks to see if the str has any surrogate escapes, and if it does
-        # it wraps it in a Header object instead of returning the string.
-        #
-        # As such, we'll look for those Header objects, and fix up the encoding.
-        value = []
-        # Flag if we have run into any issues processing the headers, thus
-        # signalling that the data belongs in 'unparsed'.
-        valid_encoding = True
-        for h in headers:
-            # It's unclear if this can return more types than just a Header or
-            # a str, so we'll just assert here to make sure.
-            assert isinstance(h, (email.header.Header, str))
-
-            # If it's a header object, we need to do our little dance to get
-            # the real data out of it. In cases where there is invalid data
-            # we're going to end up with mojibake, but there's no obvious, good
-            # way around that without reimplementing parts of the Header object
-            # ourselves.
-            #
-            # That should be fine since, if mojibacked happens, this key is
-            # going into the unparsed dict anyways.
-            if isinstance(h, email.header.Header):
-                # The Header object stores it's data as chunks, and each chunk
-                # can be independently encoded, so we'll need to check each
-                # of them.
-                chunks: list[tuple[bytes, str | None]] = []
-                for binary, _encoding in email.header.decode_header(h):
-                    try:
-                        binary.decode("utf8", "strict")
-                    except UnicodeDecodeError:
-                        # Enable mojibake.
-                        encoding = "latin1"
-                        valid_encoding = False
-                    else:
-                        encoding = "utf8"
-                    chunks.append((binary, encoding))
-
-                # Turn our chunks back into a Header object, then let that
-                # Header object do the right thing to turn them into a
-                # string for us.
-                value.append(str(email.header.make_header(chunks)))
-            # This is already a string, so just add it.
+        grouped_raw: dict[str, list[email.header.Header | str]] = {}
+        for name_with_case, header_val in parsed.items():
+            # Header names in RFC are case insensitive, so we'll normalize to all
+            # lower case to make comparisons easier.
+            lname = name_with_case.lower()
+            existing = grouped_raw.get(lname)
+            if existing is None:
+                grouped_raw[lname] = [header_val]
             else:
-                value.append(h)
+                existing.append(header_val)
 
-        # We've processed all of our values to get them into a list of str,
-        # but we may have mojibake data, in which case this is an unparsed
-        # field.
-        if not valid_encoding:
-            unparsed[name] = value
-            continue
+        valid_headers = {}
+        for name, headers in grouped_raw.items():
+            # The way the email module works when parsing bytes is that it
+            # unconditionally decodes the bytes as ascii using the surrogateescape
+            # handler. When you pull that data back out, it looks to see if the
+            # str has any surrogate escapes, and if it does it wraps it in a
+            # Header object instead of returning the string.
+            value, valid_encoding = _decode_header_values(headers)
+            # We've processed all of our values to get them into a list of str,
+            # but we may have mojibake data, in which case this is an unparsed
+            # field.
+            if not valid_encoding:
+                unparsed[name] = value
+            else:
+                valid_headers[name] = value
+        payload = ""
 
+    for name, value in valid_headers.items():
         raw_name = _EMAIL_TO_RAW_MAPPING.get(name)
         if raw_name is None:
             # This is a bit of a weird situation, we've encountered a key that
@@ -517,25 +608,25 @@ def parse_email(data: bytes | str) -> tuple[RawMetadata, dict[str, list[str]]]:
     # addition to getting it from the headers. This does mean, though, there
     # is the possibility of it being set both ways, in which case we put both
     # in 'unparsed' since we don't know which is right.
-    try:
-        payload = _get_payload(parsed, data)
-    except ValueError:
-        unparsed.setdefault("description", []).append(
-            parsed.get_payload(decode=isinstance(data, bytes))  # type: ignore[call-overload]
-        )
-    else:
-        if payload:
-            # Check to see if we've already got a description, if so then both
-            # it, and this body move to unparsable.
-            if "description" in raw:
-                description_header = cast("str", raw.pop("description"))
-                unparsed.setdefault("description", []).extend(
-                    [description_header, payload]
-                )
-            elif "description" in unparsed:
-                unparsed["description"].append(payload)
-            else:
-                raw["description"] = payload
+    if parsed is not None:
+        try:
+            payload = _get_payload(parsed, data)
+        except ValueError:
+            unparsed.setdefault("description", []).append(
+                parsed.get_payload(decode=isinstance(data, bytes))  # type: ignore[call-overload]
+            )
+            payload = ""
+
+    if payload:
+        # Check to see if we've already got a description, if so then both
+        # it, and this body move to unparsable.
+        if "description" in raw:
+            description_header = cast("str", raw.pop("description"))
+            unparsed.setdefault("description", []).extend([description_header, payload])
+        elif "description" in unparsed:
+            unparsed["description"].append(payload)
+        else:
+            raw["description"] = payload
 
     # We need to cast our `raw` to a metadata, because a TypedDict only support
     # literal key names, but we're computing our key names on purpose, but the
