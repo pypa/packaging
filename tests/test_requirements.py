@@ -116,6 +116,33 @@ def test_requirement_specifiers_are_independent() -> None:
     assert next(iter(second)) is not specifier
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "demo-pkg_",
+        "demo-pkg[extra_]",
+        "demo-pkg @ https://",
+        "demo-pkg @ https:///path",
+        "demo-pkg @ git+https://",
+    ],
+)
+def test_requirement_invalid_name_or_url(text: str) -> None:
+    with pytest.raises(InvalidRequirement):
+        Requirement(text)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///home/user/projects/MyProject",
+        "git+file:///home/user/projects/MyProject",
+        "git+https://github.com/pypa/packaging.git",
+    ],
+)
+def test_requirement_url_without_host_only_for_file(url: str) -> None:
+    assert Requirement(f"MyProject @ {url}").url == url
+
+
 @pytest.mark.parametrize("text", [",>=1.0", ">=1.0,,<2", ">=1.0, ,<2", ">=1.0,,"])
 def test_requirement_specifier_empty_items(text: str) -> None:
     # SpecifierSet accepts these, but the grammar only allows a trailing comma.

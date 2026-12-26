@@ -151,6 +151,17 @@ def _parse_requirement_details(
 
         url_start = tokenizer.position
         url = tokenizer.expect("URL", expected="URL after @").text
+        scheme, separator, rest = url.partition("://")
+        # A file URL may have an empty host, including behind a VCS prefix
+        # such as git+file:///path/to/repo.
+        if separator and scheme.lower().rsplit("+", 1)[-1] != "file":
+            authority = rest.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+            if not authority:
+                tokenizer.raise_syntax_error(
+                    "Expected URL with a host after @",
+                    span_start=url_start,
+                    span_end=url_start + len(url),
+                )
         if tokenizer.check("END", peek=True):
             return (url, specifier, marker)
 
