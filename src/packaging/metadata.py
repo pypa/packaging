@@ -844,6 +844,8 @@ class Metadata:
         """
         ins = cls()
         ins._raw = data.copy()  # Mutations occur due to caching enriched values.
+        if "license_expression" in ins._raw:
+            ins._raw.pop("license", None)
 
         if validate:
             collector = _ErrorCollector()
