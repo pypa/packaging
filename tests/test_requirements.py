@@ -125,6 +125,23 @@ def test_requirement_specifier_empty_items(text: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "text",
+    [
+        "demo-pkg_",
+        "demo-pkg-",
+        "demo-pkg.",
+        "demo[extra_]",
+        "demo[extra-]",
+        "demo[extra.]",
+    ],
+)
+def test_requirement_identifier_must_end_with_alphanumeric(text: str) -> None:
+    # PEP 508 identifiers start and end with an alphanumeric character.
+    with pytest.raises(InvalidRequirement, match="Expected"):
+        Requirement(text)
+
+
+@pytest.mark.parametrize(
     "name",
     [
         "package",
