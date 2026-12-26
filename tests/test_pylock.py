@@ -133,6 +133,24 @@ def test_pylock_bool_rejected_for_int() -> None:
     )
 
 
+@pytest.mark.parametrize("value", [b"", b"dev", bytearray(b""), bytearray(b"dev")])
+def test_pylock_bytes_and_bytearray_rejected_for_sequence(
+    value: bytes | bytearray,
+) -> None:
+    data = {
+        "lock-version": "1.0",
+        "created-by": "pip",
+        "dependency-groups": value,
+        "packages": [],
+    }
+    with pytest.raises(PylockValidationError) as exc_info:
+        Pylock.from_dict(data)
+    assert str(exc_info.value) == (
+        f"Unexpected type {type(value).__name__} (expected Sequence) "
+        "in 'dependency-groups'"
+    )
+
+
 def test_pylock_missing_version() -> None:
     data = {
         "created-by": "pip",
