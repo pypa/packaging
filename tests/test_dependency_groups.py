@@ -661,3 +661,15 @@ def test_cached_group_is_not_validated_again() -> None:
     with unittest.mock.patch.object(resolver, "_validate") as spy:
         assert resolver.resolve("test") is first
     spy.assert_not_called()
+
+
+@pytest.mark.parametrize("raw_group", [b"", b"foo", bytearray(b""), bytearray(b"foo")])
+def test_group_rejects_bytes_and_bytearray(raw_group: bytes | bytearray) -> None:
+    with pytest.raises(ExceptionGroup) as excinfo:
+        resolve_dependency_groups({"dev": raw_group}, "dev")  # type: ignore[dict-item]
+    assert len(excinfo.value.exceptions) == 1
+    assert _group_contains(
+        excinfo,
+        TypeError,
+        match="Dependency group 'dev' is not a sequence type.",
+    )
