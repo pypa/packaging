@@ -391,6 +391,20 @@ def test_yield_all_types() -> None:
     assert len(selected) == 5
 
 
+def test_source_only_lock_does_not_compute_wheel_tags() -> None:
+    directory = PackageDirectory(path="./example")
+    package = Package(name=canonicalize_name("example"), directory=directory)
+    lock = Pylock(
+        lock_version=Version("1"),
+        created_by="test",
+        packages=[package],
+    )
+
+    with mock.patch("packaging.pylock.sys_tags") as sys_tags:
+        assert list(lock.select()) == [(package, directory)]
+        sys_tags.assert_not_called()
+
+
 def test_sdist_fallback() -> None:
     pylock = Pylock(
         lock_version=Version("1.0"),
