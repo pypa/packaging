@@ -19,7 +19,7 @@ import platform
 import sys
 from collections.abc import Callable
 from collections.abc import Set as AbstractSet
-from typing import TYPE_CHECKING, Final, Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Final, Literal, TypeAlias, TypedDict, cast
 
 from ._parser import MarkerAtom, MarkerList, MarkerLogical, Op, Value, Variable
 from ._parser import parse_marker as _parse_marker
@@ -46,8 +46,8 @@ def __dir__() -> list[str]:
     return __all__
 
 
-Operator = Callable[[str, str | AbstractSet[str]], bool]
-EvaluateContext = Literal["metadata", "lock_file", "requirement"]
+Operator: TypeAlias = Callable[[str, str | AbstractSet[str]], bool]
+EvaluateContext: TypeAlias = Literal["metadata", "lock_file", "requirement"]
 """A ``typing.Literal`` enumerating valid marker evaluation contexts.
 
 Valid values for the ``context`` passed to :meth:`Marker.evaluate` are:

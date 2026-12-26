@@ -12,7 +12,7 @@ import pickle
 import platform
 import sys
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, NamedTuple, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias, cast
 from unittest import mock
 
 import pytest
@@ -1151,7 +1151,7 @@ def test_pickle_marker_setstate_rejects_invalid_marker_string() -> None:
         m.__setstate__("this is not a valid marker")
 
 
-Outcome = bool | type[Exception]
+Outcome: TypeAlias = bool | type[Exception]
 
 PREPARED_EVALUATIONS: list[
     tuple[str, dict[str, Any] | None, EvaluateContext, Outcome]

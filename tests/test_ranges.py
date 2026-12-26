@@ -7,7 +7,7 @@ from __future__ import annotations
 import operator
 import pickle
 from copy import copy, deepcopy
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeAlias
 
 import pytest
 
@@ -2261,7 +2261,7 @@ class TestUnboundedEnds:
         assert (b < a, b > a, b <= a, b >= a) == (False, False, True, True)
 
 
-BoundInput = tuple[str, bool]
+BoundInput: TypeAlias = tuple[str, bool]
 
 
 def bound_value(text: str) -> Version | BoundaryVersion | None:
