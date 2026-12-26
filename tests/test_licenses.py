@@ -55,6 +55,11 @@ def test_license_parenthesis_limit_is_per_group() -> None:
         ),
         ("apache-2.0 WITH llvm-exception", "Apache-2.0 WITH LLVM-exception"),
         ("GPL-2.0-ONLY WITH GCC-EXCEPTION-3.1", "GPL-2.0-only WITH GCC-exception-3.1"),
+        ("openmdw-1.0", "OpenMDW-1.0"),
+        (
+            "gpl-3.0-or-later with RSYNC-linking-exception",
+            "GPL-3.0-or-later WITH rsync-linking-exception",
+        ),
         (
             "(mit with classpath-exception-2.0 or apache-2.0) and bsd-3-clause",
             "(MIT WITH Classpath-exception-2.0 OR Apache-2.0) AND BSD-3-Clause",
