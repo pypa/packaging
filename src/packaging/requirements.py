@@ -315,8 +315,8 @@ class Requirement:
             )
             and (
                 self.extras == other.extras
-                or set(map(canonicalize_name, self.extras))
-                == set(map(canonicalize_name, other.extras))
+                or {canonicalize_name(e) for e in self.extras}
+                == {canonicalize_name(e) for e in other.extras}
             )
             and self.specifier == other.specifier
             and self.url == other.url
