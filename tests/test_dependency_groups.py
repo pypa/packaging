@@ -355,6 +355,18 @@ def test_cyclic_include_self_with_unnormalized_spelling(
     )
 
 
+class _LegacyCycle(CyclicDependencyGroup):
+    def __init__(self, requested_group: str, group: str, include_group: str) -> None:
+        super().__init__(requested_group, group, include_group)
+
+
+def test_cyclic_include_pickle_subclass() -> None:
+    exc = _LegacyCycle("group1", "group2", "group1")
+    copy = pickle.loads(pickle.dumps(exc))
+    assert isinstance(copy, _LegacyCycle)
+    assert str(copy) == str(exc)
+
+
 def test_cyclic_include_pickle_roundtrip() -> None:
     exc = CyclicDependencyGroup("group1", "group2", "group1")
     copy = pickle.loads(pickle.dumps(exc))
@@ -362,6 +374,24 @@ def test_cyclic_include_pickle_roundtrip() -> None:
     assert copy.group == exc.group
     assert copy.include_group == exc.include_group
     assert str(copy) == str(exc)
+
+
+def test_long_cycle_reports_only_the_includes_in_the_cycle() -> None:
+    groups: GroupsTable = {
+        "root": [{"include-group": "a"}],
+        "a": [{"include-group": "b"}],
+        "b": [{"include-group": "c"}],
+        "c": [{"include-group": "a"}],
+    }
+    with pytest.raises(ExceptionGroup) as excinfo:
+        resolve_dependency_groups(groups, "root")
+
+    (error,) = excinfo.value.exceptions
+    assert isinstance(error, CyclicDependencyGroup)
+    assert str(error) == (
+        "Cyclic dependency group include while resolving root: a -> b, b -> c, c -> a"
+    )
+    assert str(pickle.loads(pickle.dumps(error))) == str(error)
 
 
 def test_cyclic_include_ring_under_root() -> None:
