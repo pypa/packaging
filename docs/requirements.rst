@@ -69,6 +69,33 @@ Usage
     not have such rules, and the check incorrectly disallows valid requirement
     strings from being parsed.
 
+A requirement without an environment marker applies unconditionally. When a
+marker is present, evaluate it to check whether the requirement applies. To
+check many requirements against one environment, prepare the environment once
+with :func:`~packaging.markers.prepare_environment` and pass it to
+:meth:`~packaging.markers.Marker.evaluate_prepared`. The following example
+overrides only ``sys_platform``. Other marker variables use the current
+environment.
+
+.. doctest::
+
+    >>> from packaging.markers import prepare_environment
+    >>> from packaging.requirements import Requirement
+    >>> environment = prepare_environment({"sys_platform": "linux"})
+    >>> requirements = [
+    ...     Requirement("name"),
+    ...     Requirement('linux-only; sys_platform == "linux"'),
+    ...     Requirement('windows-only; sys_platform == "win32"'),
+    ... ]
+    >>> [
+    ...     req.name
+    ...     for req in requirements
+    ...     if req.marker is None or req.marker.evaluate_prepared(environment)
+    ... ]
+    ['name', 'linux-only']
+
+.. versionadded:: 26.4
+
 Reference
 ---------
 
