@@ -1079,7 +1079,8 @@ class SpecifierSet(BaseSpecifier):
         return ",".join(str(s) for s in self._canonical_specs())
 
     def __hash__(self) -> int:
-        return hash(self._canonical_specs())
+        specs = self._canonical_specs()
+        return hash(specs[0]) if len(specs) == 1 else hash(specs)
 
     def __and__(self, other: SpecifierSet | str) -> SpecifierSet:
         """Return a SpecifierSet which is a combination of the two sets.
@@ -1132,8 +1133,10 @@ class SpecifierSet(BaseSpecifier):
         >>> SpecifierSet(">=1.0.0,!=1.0.1") == SpecifierSet(">=1.0.0,!=1.0.2")
         False
         """
-        if isinstance(other, (str, Specifier)):
-            other = SpecifierSet(str(other))
+        if isinstance(other, Specifier):
+            return self._canonical_specs() == (other,)
+        if isinstance(other, str):
+            other = SpecifierSet(other)
         elif not isinstance(other, SpecifierSet):
             return NotImplemented
 

@@ -2510,6 +2510,25 @@ class TestSpecifierSet:
     def test_specifiers_hash(self, specifier: str) -> None:
         assert hash(SpecifierSet(specifier)) == hash(SpecifierSet(specifier))
 
+    @pytest.mark.parametrize("text", [">=1", ">=1.0,>=1"])
+    def test_singleton_hash_matches_specifier(self, text: str) -> None:
+        clause = Specifier(">=1", prereleases=False)
+        spec = SpecifierSet(text, prereleases=True)
+        assert clause == spec
+        assert spec == clause
+        assert hash(clause) == hash(spec)
+        table: dict[Specifier | SpecifierSet, int] = {clause: 1}
+        assert table[spec] == 1
+        table = {spec: 2}
+        assert table[clause] == 2
+
+    def test_comparison_preserves_arbitrary_literal(self) -> None:
+        clause = Specifier("===x,>=1")
+        spec = SpecifierSet([clause])
+        assert spec == clause
+        assert hash(spec) == hash(clause)
+        assert SpecifierSet("===x,>=1") != clause
+
     @pytest.mark.parametrize(
         ("left", "right", "expected"), [(">2.0", "<5.0", ">2.0,<5.0")]
     )
