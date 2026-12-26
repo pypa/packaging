@@ -9,12 +9,25 @@ ELF header: https://refspecs.linuxfoundation.org/elf/gabi4+/ch4.eheader.html
 
 from __future__ import annotations
 
-__lazy_modules__ = {"struct", "typing"}
+__lazy_modules__ = {"struct"}
 
+import contextlib
 import enum
 import os
 import struct
-from typing import IO
+from typing import IO, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
+
+EF_LOONGARCH_ABI_MODIFIER_MASK = 0x07
+EF_LOONGARCH_ABI_DOUBLE_FLOAT = 0x03
+EF_LOONGARCH_OBJABI_MASK = 0xC0
+EF_LOONGARCH_OBJABI_V1 = 0x40
+
+AT_HWCAP = 16
+HWCAP_LOONGARCH_LSX = 1 << 4
 
 
 class ELFInvalid(ValueError):
@@ -37,6 +50,7 @@ class EMachine(enum.IntEnum):
     Arm = 40
     X8664 = 62
     AArch64 = 183
+    LoongArch = 258
 
 
 class ELFFile:
@@ -108,3 +122,40 @@ class ELFFile:
             self._f.seek(data[self._p_idx[1]])
             return os.fsdecode(self._f.read(data[self._p_idx[2]])).strip("\0")
         return None
+
+
+@contextlib.contextmanager
+def _parse_elf(path: str) -> Generator[ELFFile | None]:
+    with contextlib.ExitStack() as stack:
+        try:
+            f = stack.enter_context(open(path, "rb"))
+            elf = ELFFile(f)
+        except (OSError, TypeError, ValueError):
+            elf = None
+        yield elf
+
+
+def _has_lsx() -> bool:
+    try:
+        import ctypes  # noqa: PLC0415
+
+        getauxval = ctypes.CDLL(None).getauxval
+    except (ImportError, OSError, AttributeError):
+        return False
+    getauxval.argtypes = [ctypes.c_ulong]
+    getauxval.restype = ctypes.c_ulong
+    return bool(getauxval(AT_HWCAP) & HWCAP_LOONGARCH_LSX)
+
+
+def _is_linux_loongarch64(executable: str) -> bool:
+    with _parse_elf(executable) as elf:
+        return (
+            elf is not None
+            and elf.capacity == EIClass.C64
+            and elf.encoding == EIData.Lsb
+            and elf.machine == EMachine.LoongArch
+            and elf.flags & EF_LOONGARCH_ABI_MODIFIER_MASK
+            == EF_LOONGARCH_ABI_DOUBLE_FLOAT
+            and elf.flags & EF_LOONGARCH_OBJABI_MASK == EF_LOONGARCH_OBJABI_V1
+            and _has_lsx()
+        )

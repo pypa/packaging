@@ -3,7 +3,6 @@ from __future__ import annotations
 __lazy_modules__ = {"re", "warnings", f"{__spec__.parent}._elffile"}
 
 import collections
-import contextlib
 import functools
 import os
 import re
@@ -11,11 +10,11 @@ import sys
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._elffile import EIClass, EIData, ELFFile, EMachine
+from ._elffile import EIClass, EIData, EMachine, _is_linux_loongarch64, _parse_elf
 
 if TYPE_CHECKING:
     import types
-    from collections.abc import Generator, Iterator, Sequence
+    from collections.abc import Iterator, Sequence
 
 EF_ARM_ABIMASK = 0xFF000000
 EF_ARM_ABI_VER5 = 0x05000000
@@ -27,18 +26,8 @@ _ALLOWED_ARCHS = {
     "ppc64",
     "ppc64le",
     "s390x",
-    "loongarch64",
     "riscv64",
 }
-
-
-@contextlib.contextmanager
-def _parse_elf(path: str) -> Generator[ELFFile | None]:
-    try:
-        with open(path, "rb") as f:
-            yield ELFFile(f)
-    except (OSError, TypeError, ValueError):
-        yield None
 
 
 def _is_linux_armhf(executable: str) -> bool:
@@ -71,6 +60,8 @@ def _have_compatible_abi(executable: str, archs: Sequence[str]) -> bool:
         return _is_linux_armhf(executable)
     if "i686" in archs:
         return _is_linux_i686(executable)
+    if "loongarch64" in archs:
+        return _is_linux_loongarch64(executable)
     return any(arch in _ALLOWED_ARCHS for arch in archs)
 
 
