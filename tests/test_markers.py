@@ -1462,6 +1462,31 @@ class TestExtraSetEvaluation:
         with pytest.raises(UndefinedComparison):
             Marker(expression).evaluate({"extra": frozenset({"gpu"})})
 
+    @pytest.mark.parametrize(
+        "expression",
+        [
+            'extra ~= "gpu"',
+            'extra < "gpu"',
+            'extra <= "gpu"',
+            'extra > "gpu"',
+            'extra >= "gpu"',
+            '"gpu" in extra',
+            '"gpu" not in extra',
+            'extra in "gpu,docs"',
+            'extra not in "gpu"',
+            '"gpu" >= extra',
+            '"gpu" === extra',
+        ],
+    )
+    def test_undefined_operator_string_extra(self, expression: str) -> None:
+        # Only ``==`` and ``!=`` are defined on ``extra`` for a string extra
+        # (the prepared form) as well, in both orientations.
+        with pytest.raises(UndefinedComparison):
+            Marker(expression).evaluate({"extra": "gpu"})
+        prepared = prepare_environment({"extra": "gpu"})
+        with pytest.raises(UndefinedComparison):
+            Marker(expression).evaluate_prepared(prepared)
+
     def test_prepared(self) -> None:
         prepared = prepare_environment({"extra": {"GPU", "docs"}})
         assert prepared["extra"] == frozenset({"gpu", "docs"})
