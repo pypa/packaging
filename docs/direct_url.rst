@@ -14,6 +14,7 @@ Usage
 
     import json
     from pathlib import Path
+    from tempfile import TemporaryDirectory
 
     from packaging.direct_url import ArchiveInfo, DirectUrl, DirInfo, VcsInfo
 
@@ -38,23 +39,23 @@ Usage
     )
 
     # A local editable direct URL
-    archive_direct_url = DirectUrl(
+    editable_direct_url = DirectUrl(
         url="file:///home/project/example",
         dir_info=DirInfo(
             editable=True,
         ),
     )
 
-    # Serialization to JSON
-    Path("/tmp/direct_url.json").write_text(
-        json.dumps(vcs_direct_url.to_dict()), encoding="utf-8"
-    )
+    with TemporaryDirectory() as directory:
+        metadata_path = Path(directory) / "direct_url.json"
+        metadata_path.write_text(
+            json.dumps(vcs_direct_url.to_dict()), encoding="utf-8"
+        )
 
-    # Load from JSON. The resulting DirectUrl object is validated against the
-    # specification, else a DirectUrlValidationError is raised
-    direct_url = DirectUrl.from_dict(
-        json.loads(Path("/tmp/direct_url.json").read_text(encoding="utf-8"))
-    )
+        # Loading from JSON validates the metadata against the specification.
+        direct_url = DirectUrl.from_dict(
+            json.loads(metadata_path.read_text(encoding="utf-8"))
+        )
 
     # You can validate a manually constructed DirectUrl class
     vcs_direct_url.validate()
