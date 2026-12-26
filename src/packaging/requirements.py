@@ -306,8 +306,8 @@ class Requirement:
         if not isinstance(other, Requirement):
             return NotImplemented
 
-        # Only different spellings need normalization. Distinct extras can
-        # collapse to the same name under PEP 685.
+        # Under PEP 685, "all-blue" and "ALL_BLUE" count as one extra
+        # even when both appear in the same requirement.
         return (
             (
                 self.name == other.name
