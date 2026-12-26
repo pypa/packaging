@@ -7,6 +7,7 @@ from __future__ import annotations
 import operator
 import pickle
 from copy import copy, deepcopy
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import pytest
@@ -2726,6 +2727,40 @@ class TestCoverageEdges:
         recovered = r.to_specifier_set()
         assert recovered is not None
         assert recovered.to_range() == r
+
+
+class TestSlices:
+    @pytest.mark.parametrize(
+        "version_range",
+        [
+            vr(">=1,!=2,<4"),
+            vr("~=1.0") | vr(">=3"),
+            vr("===1.0"),
+            vr("===non-version"),
+            vr("==1") - vr("===1.0"),
+            vr("===1.0") | vr("===1.0.0") | vr("===3RC1"),
+            ~vr("===1.0"),
+            VersionRange.empty(),
+            VersionRange.full(),
+        ],
+    )
+    def test_matches_filter(self, version_range: VersionRange) -> None:
+        versions = ["0.9", "1", "1.0", "1.0.0", "1.0", "1+local", "2", "3rc1", "3", "4"]
+        for sequence in (versions, list(map(Version, versions))):
+            spans = version_range.slices(sequence)
+            assert [v for start, stop in spans for v in sequence[start:stop]] == list(
+                version_range.filter(sequence, prereleases=True)
+            )
+            assert all(start < stop for start, stop in spans)
+            assert all(a[1] < b[0] for a, b in pairwise(spans))
+
+    def test_empty_and_unobserved_gaps(self) -> None:
+        assert VersionRange.full().slices([]) == []
+        assert vr("!=2").slices(["1", "3"]) == [(0, 2)]
+        assert vr(">=1.5,!=2.0,<3").slices(["1", "1.5", "2", "2.1rc1", "2.5", "3"]) == [
+            (1, 2),
+            (3, 5),
+        ]
 
 
 class TestSnapBounds:
