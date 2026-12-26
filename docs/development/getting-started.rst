@@ -116,6 +116,9 @@ Updating dependencies
 Refresh the development and build locks with ``nox -s locks -- --upgrade``. Use
 ``nox -s locks -- --locked`` to check the committed files.
 
+The pickle compatibility sessions install historical packaging releases from
+separate files under ``tasks/pickle/``. The locks session refreshes these too.
+
 The build and release jobs use ``pylock.build.toml`` on Linux with Python 3.14.
 The ``build`` plan locks wheels for the ``build`` group and
 ``build-system.requires``. The jobs use the installed backend without build
