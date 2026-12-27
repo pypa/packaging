@@ -1200,19 +1200,20 @@ def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     tag_ranks: dict[Tag, int] = {}
     for rank, tag in enumerate(tags):
         tag_ranks.setdefault(tag, rank)  # ignore duplicate tags, keep first
-    supported_tags = tag_ranks.keys()
 
     def selector(
         tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]],
     ) -> Iterator[_T]:
         ranked_things: list[tuple[_T, int]] = []
         for thing, thing_tags in tagged_things:
-            supported_thing_tags = thing_tags & supported_tags
-            if supported_thing_tags:
-                thing_rank = min(tag_ranks[t] for t in supported_thing_tags)
-                ranked_things.append((thing, thing_rank))
-        return iter(
-            thing for thing, _ in sorted(ranked_things, key=operator.itemgetter(1))
-        )
+            best_rank = None
+            for tag in thing_tags:
+                rank = tag_ranks.get(tag)
+                if rank is not None and (best_rank is None or rank < best_rank):
+                    best_rank = rank
+            if best_rank is not None:
+                ranked_things.append((thing, best_rank))
+        ranked_things.sort(key=operator.itemgetter(1))
+        return (thing for thing, _ in ranked_things)
 
     return selector

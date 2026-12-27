@@ -2547,6 +2547,11 @@ def test_pickle_tag_25_0_format_loads() -> None:
         (["t1", "t3"], ["t2", "t1"], ["t1"]),
         (["t1", "t3"], ["t2.t3", "t1"], ["t1", "t2.t3"]),
         (["t1"], ["t2", "t1"], ["t1"]),
+        (
+            ["t1", "t2", "t3"],
+            ["t2", "t1.t3", "t1.t4", "t4"],
+            ["t1.t3", "t1.t4", "t2"],
+        ),
     ],
 )
 def test_create_compatible_tags_selector(
