@@ -369,6 +369,20 @@ class TestMetadata:
         assert meta.metadata_version == metadata_version
         assert meta.import_names is None
 
+    def test_from_email_trailing_whitespace_in_headers(self) -> None:
+        # Trailing spaces/tabs are not part of a header value and
+        # must not make otherwise valid metadata fail validation.
+        meta = metadata.Metadata.from_email(
+            "Metadata-Version: 2.5 \n"
+            "Name: packaging \n"
+            "Version: 1.0\t\n"
+            "Import-Name: packaging; private \n",
+            validate=True,
+        )
+        assert meta.name == "packaging"
+        assert str(meta.version) == "1.0"
+        assert meta.import_names == ["packaging; private"]
+
     def test_from_email_empty_import_name(self) -> None:
         meta = metadata.Metadata.from_email(
             "Metadata-Version: 2.6\nImport-Name:\n", validate=False
