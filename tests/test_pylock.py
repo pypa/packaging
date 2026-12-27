@@ -4,8 +4,10 @@ import copy
 import datetime
 import pickle
 import sys
+from collections import ChainMap, UserDict
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import tomli_w
@@ -13,6 +15,7 @@ import tomli_w
 from packaging.markers import Marker
 from packaging.pylock import (
     Package,
+    PackageArchive,
     PackageDirectory,
     PackageSdist,
     PackageVcs,
@@ -27,6 +30,9 @@ from packaging.utils import NormalizedName
 from packaging.version import Version
 
 from .test_direct_url import _dict_state
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -788,6 +794,146 @@ def test_hash_validation(hashes: dict[str, Any], expected_error: str) -> None:
             )
         )
     assert str(exc_info.value) == expected_error
+
+
+class _NoDeepcopyMapping(UserDict[str, str]):
+    def __deepcopy__(self, memo: dict[int, Any]) -> _NoDeepcopyMapping:
+        raise TypeError("This mapping cannot be deep-copied")
+
+
+@pytest.mark.parametrize(
+    ("artifact_type", "field", "filename"),
+    [
+        (PackageArchive, "archive", "example-1.0.zip"),
+        (PackageSdist, "sdist", "example-1.0.tar.gz"),
+        (PackageWheel, "wheels", "example-1.0-py3-none-any.whl"),
+    ],
+)
+@pytest.mark.parametrize("from_dict", [False, True])
+@pytest.mark.parametrize(
+    "mapping_type", [dict, MappingProxyType, UserDict, ChainMap, _NoDeepcopyMapping]
+)
+def test_pylock_hash_mapping_roundtrip(
+    artifact_type: type[PackageArchive | PackageSdist | PackageWheel],
+    field: str,
+    filename: str,
+    from_dict: bool,
+    mapping_type: Callable[[dict[str, str]], Mapping[str, str]],
+) -> None:
+    source = {"sha256": "f" * 64, "sha512": "a" * 128}
+    hashes = mapping_type(source)
+    artifact_data = {"path": filename, "hashes": hashes}
+    data = {
+        "lock-version": "1.0",
+        "created-by": "test",
+        "packages": [
+            {
+                "name": "example",
+                field: [artifact_data] if field == "wheels" else artifact_data,
+            }
+        ],
+    }
+    if from_dict:
+        pylock = Pylock.from_dict(data)
+    else:
+        artifact = artifact_type(path=filename, hashes=hashes)
+        package = Package(
+            name=NormalizedName("example"),
+            archive=artifact if isinstance(artifact, PackageArchive) else None,
+            sdist=artifact if isinstance(artifact, PackageSdist) else None,
+            wheels=[artifact] if isinstance(artifact, PackageWheel) else None,
+        )
+        pylock = Pylock(
+            lock_version=Version("1.0"), created_by="test", packages=[package]
+        )
+
+    serialized = pylock.to_dict()
+    assert serialized == data
+    pylock.validate()
+    toml = tomli_w.dumps(serialized)
+    assert Pylock.from_dict(tomllib.loads(toml)) == pylock
+    assert copy.copy(pylock) == pylock
+    assert copy.deepcopy(pylock) == pylock
+    assert pickle.loads(pickle.dumps(pylock)) == pylock
+    assert hashes == source
+    assert artifact_data["hashes"] is hashes
+
+    stored = getattr(pylock.packages[0], field)
+    if field == "wheels":
+        stored = stored[0]
+    assert type(stored.hashes) is dict
+    assert stored.hashes is not hashes
+    source["sha256"] = "changed"
+    assert pylock.to_dict() == serialized
+    serialized_artifact = serialized["packages"][0][field]
+    if field == "wheels":
+        serialized_artifact = serialized_artifact[0]
+    serialized_artifact["hashes"]["sha256"] = "changed output"
+    assert stored.hashes["sha256"] == "f" * 64
+
+
+@pytest.mark.parametrize(
+    ("artifact_type", "field"),
+    [(PackageArchive, "archive"), (PackageSdist, "sdist"), (PackageWheel, "wheels")],
+)
+@pytest.mark.parametrize("from_dict", [False, True])
+@pytest.mark.parametrize(
+    ("hashes", "message"),
+    [
+        ({}, "At least one hash must be provided"),
+        ({"sha256": 1}, "Hash values must be strings"),
+        ([("sha256", "abc")], "Unexpected type list (expected Mapping)"),
+        (["ab"], "Unexpected type list (expected Mapping)"),
+        ([], "Unexpected type list (expected Mapping)"),
+        ((), "Unexpected type tuple (expected Mapping)"),
+        ("", "Unexpected type str (expected Mapping)"),
+        ("sha256:abc", "Unexpected type str (expected Mapping)"),
+        (set(), "Unexpected type set (expected Mapping)"),
+        (5, "Unexpected type int (expected Mapping)"),
+    ],
+)
+def test_pylock_hash_mapping_validation(
+    artifact_type: type[PackageArchive | PackageSdist | PackageWheel],
+    field: str,
+    from_dict: bool,
+    hashes: object,
+    message: str,
+) -> None:
+    if from_dict:
+        with pytest.raises(PylockValidationError) as exc_info:
+            Pylock.from_dict(
+                {
+                    "lock-version": "1.0",
+                    "created-by": "test",
+                    "packages": [
+                        {
+                            "name": "example",
+                            field: [{"path": "example.whl", "hashes": hashes}]
+                            if field == "wheels"
+                            else {"path": "example.tar.gz", "hashes": hashes},
+                        }
+                    ],
+                }
+            )
+    else:
+        artifact = artifact_type(path="example.tar.gz", hashes=hashes)  # type: ignore[arg-type]
+        # Invalid inputs are left for validate(), not rejected by construction.
+        pylock = Pylock(
+            lock_version=Version("1.0"),
+            created_by="test",
+            packages=[
+                Package(
+                    name=NormalizedName("example"),
+                    archive=artifact if isinstance(artifact, PackageArchive) else None,
+                    sdist=artifact if isinstance(artifact, PackageSdist) else None,
+                    wheels=[artifact] if isinstance(artifact, PackageWheel) else None,
+                )
+            ],
+        )
+        with pytest.raises(PylockValidationError) as exc_info:
+            pylock.validate()
+    context = f"packages[0].{field}{'[0]' if field == 'wheels' else ''}.hashes"
+    assert str(exc_info.value) == f"{message} in {context!r}"
 
 
 def test_package_name_validation() -> None:
