@@ -301,9 +301,22 @@ class DirectUrl:
             should not be stripped from the URL even if `strip_user_password` is
             True.
         """
-        res = dataclasses.asdict(self, dict_factory=_json_dict_factory)
-        if generate_legacy_hash and self.archive_info and self.archive_info.hashes:
-            hash_algorithm, hash_value = next(iter(self.archive_info.hashes.items()))
+        # asdict() deep-copies arbitrary mappings, which may fail or leave
+        # objects that the JSON encoder cannot serialize.
+        source = self
+        archive_info = self.archive_info
+        if (
+            isinstance(archive_info, ArchiveInfo)
+            and isinstance(archive_info.hashes, Mapping)
+            and type(archive_info.hashes) is not dict
+        ):
+            archive_info = dataclasses.replace(
+                archive_info, hashes=dict(archive_info.hashes)
+            )
+            source = dataclasses.replace(self, archive_info=archive_info)
+        res = dataclasses.asdict(source, dict_factory=_json_dict_factory)
+        if generate_legacy_hash and archive_info and archive_info.hashes:
+            hash_algorithm, hash_value = next(iter(archive_info.hashes.items()))
             res["archive_info"]["hash"] = f"{hash_algorithm}={hash_value}"
         if strip_user_password:
             res["url"] = _strip_url(self.url, safe_user_passwords)

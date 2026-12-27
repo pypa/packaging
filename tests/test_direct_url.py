@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import json
 import pickle
-from typing import Any
+from collections import UserDict
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -15,6 +18,9 @@ from packaging.direct_url import (
     VcsInfo,
     _strip_url,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 @pytest.mark.parametrize(
@@ -94,6 +100,26 @@ def test_to_dict_generate_legacy_hash_multiple_hashes() -> None:
         direct_url.to_dict(generate_legacy_hash=True)["archive_info"]["hash"]
         == "sha256=" + "f" * 40
     )
+
+
+@pytest.mark.parametrize(
+    "hashes",
+    [
+        MappingProxyType({"sha256": "f" * 64}),
+        UserDict({"sha256": "f" * 64}),
+    ],
+)
+def test_to_dict_archive_hashes_mapping(hashes: Mapping[str, str]) -> None:
+    direct_url = DirectUrl(
+        url="https://example.com/archive.zip",
+        archive_info=ArchiveInfo(hashes=hashes),
+    )
+    data = direct_url.to_dict(generate_legacy_hash=True)
+    assert json.loads(json.dumps(data))["archive_info"] == {
+        "hashes": dict(hashes),
+        "hash": "sha256=" + "f" * 64,
+    }
+    direct_url.validate()
 
 
 def test_validate_archive_info_hashes() -> None:
