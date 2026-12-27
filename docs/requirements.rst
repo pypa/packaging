@@ -69,6 +69,37 @@ Usage
     not have such rules, and the check incorrectly disallows valid requirement
     strings from being parsed.
 
+.. _syntax-error-diagnostics:
+
+Syntax error diagnostics
+------------------------
+
+.. versionadded:: 26.4
+
+When parsing fails, :exc:`InvalidRequirement` exposes structured
+diagnostics for editors and validation tools. ``str(error)`` includes a
+formatted source display for syntax errors, while ``error.message`` holds the
+plain error message.
+
+``error.source`` is the original input string, and ``error.span`` is a
+zero-based ``(start, end)`` character range with an exclusive end. When the
+endpoints are equal, the span marks a position, such as where a token was
+expected. Both
+``source`` and ``span`` may be ``None`` for errors without a parser location.
+
+.. doctest::
+
+    >>> from packaging.requirements import InvalidRequirement, Requirement
+    >>> try:
+    ...     Requirement("demo[one,]")
+    ... except InvalidRequirement as error:
+    ...     print(repr(error.message))
+    ...     print(repr(error.source))
+    ...     print(repr(error.span))
+    'Expected extra name after comma'
+    'demo[one,]'
+    (9, 9)
+
 Reference
 ---------
 
