@@ -142,6 +142,13 @@ to :meth:`Marker.evaluate_prepared` must hold normalized names.
 
 .. versionadded:: 26.4
 
+Syntax errors
+-------------
+
+:exc:`InvalidMarker` exposes the same ``message``, ``source``, and ``span``
+fields as :exc:`~packaging.requirements.InvalidRequirement`. See
+:ref:`syntax-error-diagnostics` for details.
+
 
 Reference
 ---------
