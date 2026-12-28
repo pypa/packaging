@@ -13,7 +13,7 @@ Usage
 
 .. doctest::
 
-    >>> from packaging.tags import Tag, create_compatible_tags_selector, sys_tags
+    >>> from packaging.tags import Tag, sys_tags
     >>> import sys
     >>> looking_for = Tag("py{major}".format(major=sys.version_info.major), "none", "any")
     >>> supported_tags = list(sys_tags())
@@ -40,6 +40,7 @@ wheel, even though the universal wheel appears first in the input:
 
 .. doctest::
 
+    >>> from packaging.tags import Tag, create_compatible_tags_selector
     >>> from packaging.utils import parse_wheel_filename
     >>> target_tags = [
     ...     Tag("cp312", "cp312", "manylinux_2_17_x86_64"),
