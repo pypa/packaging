@@ -1118,7 +1118,8 @@ def interpreter_abi() -> str:
     """
     if interpreter_name() == "cp":
         return next(iter(_cpython_abis(sys.version_info[:2])))
-    return next(iter(_generic_abi()))
+    # Match generic_tags() when the interpreter provides no specific ABI.
+    return next(_generic_abi(), "none")
 
 
 def sys_tags(*, warn: bool = False) -> Iterator[Tag]:

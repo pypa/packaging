@@ -2576,3 +2576,11 @@ def test_interpreter_abi(monkeypatch: pytest.MonkeyPatch) -> None:
     assert (
         tags.interpreter_abi() == f"cp{sys.version_info.major}{sys.version_info.minor}"
     )
+
+
+def test_interpreter_abi_without_soabi(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tags, "interpreter_name", lambda: "pp")
+    monkeypatch.setattr(sysconfig, "get_config_var", {"EXT_SUFFIX": "..so"}.get)
+
+    first_tag = next(tags.generic_tags(interpreter="pp39", platforms=["any"]))
+    assert tags.interpreter_abi() == first_tag.abi == "none"
