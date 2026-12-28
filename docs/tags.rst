@@ -11,24 +11,36 @@ running Python interpreter supports.
 Usage
 -----
 
+Use :func:`create_compatible_tags_selector` to rank wheels by their best
+matching tag. Pass :func:`sys_tags` for the running interpreter, or supply an
+ordered list of tags for a target environment. The example below uses two
+supported tags, with the more specific tag first.
+
 .. doctest::
 
-    >>> from packaging.tags import Tag, sys_tags
-    >>> import sys
-    >>> looking_for = Tag("py{major}".format(major=sys.version_info.major), "none", "any")
-    >>> supported_tags = list(sys_tags())
-    >>> looking_for in supported_tags
-    True
-    >>> really_old = Tag("py1", "none", "any")
-    >>> wheels = {really_old, looking_for}
-    >>> best_wheel = None
-    >>> for supported_tag in supported_tags:
-    ...     for wheel_tag in wheels:
-    ...         if supported_tag == wheel_tag:
-    ...             best_wheel = wheel_tag
-    ...             break
-    >>> best_wheel == looking_for
-    True
+    >>> from packaging.tags import Tag, create_compatible_tags_selector
+    >>> from packaging.utils import parse_wheel_filename
+    >>> supported_tags = [
+    ...     Tag("cp312", "cp312", "manylinux_2_17_x86_64"),
+    ...     Tag("py3", "none", "any"),
+    ... ]
+    >>> select = create_compatible_tags_selector(supported_tags)
+    >>> filenames = [
+    ...     "example-1.0-py2.py3-none-any.whl",
+    ...     "example-1.0-cp311-cp311-win_amd64.whl",
+    ...     "example-1.0-cp312-cp312-manylinux_2_17_x86_64.whl",
+    ... ]
+    >>> wheels = [(name, parse_wheel_filename(name)[-1]) for name in filenames]
+    >>> for filename in select(wheels):
+    ...     print(filename)
+    example-1.0-cp312-cp312-manylinux_2_17_x86_64.whl
+    example-1.0-py2.py3-none-any.whl
+
+:func:`~packaging.utils.parse_wheel_filename` expands compressed tag sets such
+as ``py2.py3``. The selector leaves out incompatible wheels. Use
+``next(select(wheels), None)`` to get just the preferred filename, or
+``None`` when there is no compatible wheel.
+
 
 Reference
 ---------
