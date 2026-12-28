@@ -137,7 +137,7 @@ def test_pylock_bool_rejected_for_int() -> None:
 def test_pylock_bytes_and_bytearray_rejected_for_sequence(
     value: bytes | bytearray,
 ) -> None:
-    data = {
+    data: dict[str, object] = {
         "lock-version": "1.0",
         "created-by": "pip",
         "dependency-groups": value,
