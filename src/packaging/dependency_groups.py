@@ -245,9 +245,9 @@ class DependencyGroupResolver:
             )
             return ()
 
-        if isinstance(raw_group, (bytes, bytearray)) or not isinstance(
-            raw_group, Sequence
-        ):
+        # The type hints exclude bytes and bytearray, but they are Sequences at runtime.
+        is_bytes = isinstance(raw_group, (bytes, bytearray))
+        if is_bytes or not isinstance(raw_group, Sequence):
             errors.error(
                 TypeError(f"Dependency group {group!r} is not a sequence type.")
             )
