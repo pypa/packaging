@@ -49,6 +49,7 @@ EQUIVALENT_DEPENDENCIES = [
     ("urllib3[secure]", "urllib3[SECURE]"),
     ("fishtank[all-blue]", "fishtank[all_blue]"),
     ("fishtank[all-blue]", "fishtank[all---blue]"),
+    ("fishtank[all-blue,ALL_BLUE]", "FishTank[all.blue]"),
     ("fishtank[crazy-bunches]", "fishtank[cRazy_BUnches]"),
 ]
 
