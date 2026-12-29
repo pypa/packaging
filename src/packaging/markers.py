@@ -623,7 +623,7 @@ class Marker:
             # Old format (packaging <= 26.1, no __slots__): plain __dict__.
             markers = state["_markers"]
             if isinstance(markers, list):
-                self._markers = markers
+                self._markers = _normalize_extra_values(markers)
                 return
         if isinstance(state, tuple) and len(state) == 2:
             # Old format (packaging <= 26.1, __slots__): (None, {slot: value}).
@@ -631,7 +631,7 @@ class Marker:
             if isinstance(slot_dict, dict) and "_markers" in slot_dict:
                 markers = slot_dict["_markers"]
                 if isinstance(markers, list):
-                    self._markers = markers
+                    self._markers = _normalize_extra_values(markers)
                     return
         raise TypeError(f"Cannot restore Marker from {state!r}")
 
