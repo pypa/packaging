@@ -783,6 +783,9 @@ def intersect_specifier_bounds(
                 return index_intervals(())
             gaps.append((before, after))
 
+    if not gaps:
+        return ((lower, upper),)
+
     # Emit the allowed spans in order, advancing past overlapping exclusions.
     gaps.sort(key=lambda gap: gap[0])
     result = []
