@@ -1286,6 +1286,43 @@ def test_from_parts_rejects_non_str_pre_letter() -> None:
 
 
 @pytest.mark.parametrize(
+    "args",
+    [
+        {"epoch": True, "release": (1, 2)},
+        {"epoch": False, "release": (1, 2)},
+        # Falsy values are not a missing epoch; only None means no epoch.
+        {"epoch": "", "release": (1, 2)},
+        {"epoch": 0.0, "release": (1, 2)},
+        {"release": (True, 2)},
+        {"release": (1, False)},
+        {"release": (1, 2), "pre": ("a", True)},
+        {"release": (1, 2), "post": True},
+        {"release": (1, 2), "dev": False},
+    ],
+)
+def test_from_parts_rejects_bool_parts(args: dict[str, typing.Any]) -> None:
+    # bool is a subclass of int, but accepting it would build versions
+    # such as "1.2.postTrue" whose string form does not round-trip.
+    with pytest.raises(InvalidVersion):
+        Version.from_parts(**args)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"epoch": True},
+        {"release": (True, 2)},
+        {"pre": ("a", True)},
+        {"post": True},
+        {"dev": False},
+    ],
+)
+def test_replace_rejects_bool_parts(kwargs: dict[str, typing.Any]) -> None:
+    with pytest.raises(InvalidVersion):
+        replace(Version("1.2"), **kwargs)
+
+
+@pytest.mark.parametrize(
     "version",
     [
         "1.2.3",

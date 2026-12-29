@@ -22,6 +22,7 @@ from typing import (
     Literal,
     NamedTuple,
     SupportsInt,
+    TypeGuard,
 )
 
 if typing.TYPE_CHECKING:
@@ -277,11 +278,19 @@ _LOCAL_PATTERN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", re.IGNORECASE | re.
 _SIMPLE_VERSION_INDICATORS = frozenset(".0123456789")
 
 
+def _is_non_negative_int(value: object, /) -> TypeGuard[int]:
+    # bool is a subclass of int, but True and False are not version parts:
+    # accepting them would produce strings such as "1.2.postTrue" that do
+    # not round-trip through Version().
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _validate_epoch(value: object, /) -> int:
-    epoch = value or 0
-    if isinstance(epoch, int) and epoch >= 0:
-        return epoch
-    msg = f"epoch must be non-negative integer, got {epoch}"
+    if value is None:
+        return 0
+    if _is_non_negative_int(value):
+        return value
+    msg = f"epoch must be non-negative integer, got {value}"
     raise InvalidVersion(msg)
 
 
@@ -290,7 +299,7 @@ def _validate_release(value: object, /) -> tuple[int, ...]:
     # A loop is faster than iteration based alternatives.
     if isinstance(release, tuple) and release:
         for i in release:
-            if not isinstance(i, int) or i < 0:
+            if not _is_non_negative_int(i):
                 break
         else:
             return release
@@ -307,8 +316,7 @@ def _validate_pre(value: object, /) -> tuple[Literal["a", "b", "rc"], int] | Non
         if (
             isinstance(letter, str)
             and (normalized := normalize_pre(letter)) in {"a", "b", "rc"}
-            and isinstance(number, int)
-            and number >= 0
+            and _is_non_negative_int(number)
         ):
             # type checkers can't infer the Literal type here on letter
             return (normalized, number)  # type: ignore[return-value]
@@ -319,7 +327,7 @@ def _validate_pre(value: object, /) -> tuple[Literal["a", "b", "rc"], int] | Non
 def _validate_post(value: object, /) -> tuple[Literal["post"], int] | None:
     if value is None:
         return value
-    if isinstance(value, int) and value >= 0:
+    if _is_non_negative_int(value):
         return ("post", value)
     msg = f"post must be non-negative integer, got {value}"
     raise InvalidVersion(msg)
@@ -328,7 +336,7 @@ def _validate_post(value: object, /) -> tuple[Literal["post"], int] | None:
 def _validate_dev(value: object, /) -> tuple[Literal["dev"], int] | None:
     if value is None:
         return value
-    if isinstance(value, int) and value >= 0:
+    if _is_non_negative_int(value):
         return ("dev", value)
     msg = f"dev must be non-negative integer, got {value}"
     raise InvalidVersion(msg)
