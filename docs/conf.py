@@ -122,6 +122,7 @@ intersphinx_mapping = {
 # stay unresolved: private internal types, and TypeVars / type aliases the
 # Python domain cannot resolve as classes.
 nitpick_ignore = [
+    ("py:class", "packaging.tags._TagsSelector"),
     ("py:class", "packaging.version._BaseVersion"),
     ("py:class", "_Validator"),
     ("py:class", "_MetadataVersion"),

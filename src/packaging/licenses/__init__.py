@@ -194,12 +194,8 @@ def canonicalize_license_expression(
             normalized_tokens.append(EXCEPTIONS[token]["id"])
             last_license_start = False
         else:
-            if token.endswith("+"):
-                final_token = token[:-1]
-                suffix = "+"
-            else:
-                final_token = token
-                suffix = ""
+            final_token = token.removesuffix("+")
+            suffix = "+" if final_token != token else ""
 
             if final_token.startswith("licenseref-"):
                 license_ref_id = final_token[len("licenseref-") :]

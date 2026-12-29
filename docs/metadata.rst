@@ -25,12 +25,18 @@ Usage
     'packaging'
     >>> raw["version"]
     '24.0'
+
     >>> from packaging.metadata import Metadata
     >>> parsed = Metadata.from_raw(raw)
     >>> parsed.name
     'packaging'
     >>> parsed.version
     <Version('24.0')>
+
+``parse_email`` returns a second mapping containing fields that were present in
+the input but could not be parsed into the structured ``RawMetadata`` mapping.
+This lets callers inspect or report unsupported metadata without silently
+discarding it.
 
 
 Reference

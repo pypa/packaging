@@ -1132,7 +1132,12 @@ class SpecifierSet(BaseSpecifier):
         >>> SpecifierSet(">=1.0.0,!=1.0.1") == SpecifierSet(">=1.0.0,!=1.0.2")
         False
         """
-        if isinstance(other, (str, Specifier)):
+        if isinstance(other, str):
+            try:
+                other = SpecifierSet(other)
+            except InvalidSpecifier:
+                return NotImplemented
+        elif isinstance(other, Specifier):
             other = SpecifierSet(str(other))
         elif not isinstance(other, SpecifierSet):
             return NotImplemented

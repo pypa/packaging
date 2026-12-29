@@ -18,6 +18,7 @@ import typing
 from collections.abc import Callable
 from typing import (
     Any,
+    Final,
     Literal,
     NamedTuple,
     SupportsInt,
@@ -245,7 +246,7 @@ def _adapt_possessive(pattern: str) -> str:  # pragma: no cover
     return pattern
 
 
-VERSION_PATTERN = _adapt_possessive(_VERSION_PATTERN)
+VERSION_PATTERN: Final[str] = _adapt_possessive(_VERSION_PATTERN)
 """
 A string containing the regular expression used to match a valid version.
 
