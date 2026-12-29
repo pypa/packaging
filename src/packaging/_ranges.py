@@ -594,7 +594,9 @@ def filter_by_ranges(
         if prereleases is not None:
             yield item
         elif not parsed.is_prerelease:
-            found_final = True
+            if not found_final:
+                prerelease_buffer.clear()
+                found_final = True
             yield item
         elif region and matches_bounds_only(region, parsed):
             yield item
