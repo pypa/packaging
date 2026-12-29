@@ -95,6 +95,9 @@ _FromMappingProtocolT = TypeVar("_FromMappingProtocolT", bound=_FromMappingProto
 
 _PYLOCK_FILE_NAME_RE = re.compile(r"^pylock\.([^.]+)\.toml$")
 
+# These are sequences in Python but must not be treated as TOML arrays.
+_SCALAR_SEQUENCES = (str, bytes, bytearray)
+
 
 def is_valid_pylock_path(path: Path) -> bool:
     """Check if the given path is a valid pylock file path."""
@@ -108,7 +111,11 @@ def _toml_key(key: str) -> str:
 def _toml_value(key: str, value: Any) -> Any:  # noqa: ANN401
     if isinstance(value, (Version, Marker, SpecifierSet)):
         return str(value)
-    if isinstance(value, Sequence) and key == "environments":
+    if (
+        key == "environments"
+        and isinstance(value, Sequence)
+        and not isinstance(value, _SCALAR_SEQUENCES)
+    ):
         return [str(v) for v in value]
     return value
 
@@ -150,9 +157,7 @@ def _get_sequence(
     """Get a list value from the dictionary and verify it's the expected items type."""
     if (value := _get(d, Sequence, key)) is None:  # type: ignore[type-abstract]
         return None
-    if isinstance(value, (str, bytes, bytearray)):
-        # special case: str, bytes, and bytearray are Sequences, but we want to reject
-        # them
+    if isinstance(value, _SCALAR_SEQUENCES):
         raise PylockValidationError(
             f"Unexpected type {type(value).__name__} (expected Sequence)",
             context=key,

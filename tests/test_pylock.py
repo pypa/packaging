@@ -887,6 +887,25 @@ def test_validate() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "value", ["", "dev", b"", b"dev", bytearray(), bytearray(b"dev")]
+)
+def test_validate_environments_rejects_scalar_sequences(
+    value: str | bytes | bytearray,
+) -> None:
+    pylock = Pylock(
+        lock_version=Version("1.0"),
+        created_by="some_tool",
+        packages=[],
+        environments=value,  # type: ignore[arg-type]
+    )
+    with pytest.raises(PylockValidationError) as exc_info:
+        pylock.validate()
+    assert str(exc_info.value) == (
+        f"Unexpected type {type(value).__name__} (expected Sequence) in 'environments'"
+    )
+
+
 def test_validate_sequence_of_str() -> None:
     pylock = Pylock(
         lock_version=Version("1.0"),
