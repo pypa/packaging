@@ -49,6 +49,7 @@ EQUIVALENT_DEPENDENCIES = [
     ("urllib3[secure]", "urllib3[SECURE]"),
     ("fishtank[all-blue]", "fishtank[all_blue]"),
     ("fishtank[all-blue]", "fishtank[all---blue]"),
+    ("fishtank[all-blue,ALL_BLUE]", "FishTank[all.blue]"),
     ("fishtank[crazy-bunches]", "fishtank[cRazy_BUnches]"),
 ]
 
@@ -122,6 +123,23 @@ def test_requirement_specifier_empty_items(text: str) -> None:
     SpecifierSet(text)
     with pytest.raises(InvalidRequirement, match="Expected"):
         Requirement(f"demo{text}")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "demo-pkg_",
+        "demo-pkg-",
+        "demo-pkg.",
+        "demo[extra_]",
+        "demo[extra-]",
+        "demo[extra.]",
+    ],
+)
+def test_requirement_identifier_must_end_with_alphanumeric(text: str) -> None:
+    # PEP 508 identifiers start and end with an alphanumeric character.
+    with pytest.raises(InvalidRequirement, match="Expected"):
+        Requirement(text)
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -8,7 +8,11 @@ if TYPE_CHECKING:
 F = TypeVar("F", bound="Callable[..., Any]")
 
 
-def add_attributes(**attrs: object) -> Callable[[F], F]:
+class _Decorator(Protocol):
+    def __call__(self, /, func: F) -> F: ...
+
+
+def add_attributes(**attrs: object) -> _Decorator:
     def decorator(func: F) -> F:
         for name, value in attrs.items():
             setattr(func, name, value)

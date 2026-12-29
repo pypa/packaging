@@ -26,6 +26,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from importlib.machinery import EXTENSION_SUFFIXES
 from typing import (
     TYPE_CHECKING,
+    Protocol,
     TypeVar,
     cast,
 )
@@ -33,7 +34,6 @@ from typing import (
 from . import _manylinux, _musllinux
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from collections.abc import Set as AbstractSet
 
 
@@ -724,6 +724,10 @@ def mac_platforms(
           compatibility
 
     .. versionadded:: 20.0
+
+    .. versionchanged:: 26.5
+        Tags for macOS 16 through 25 are no longer yielded; Apple renumbered
+        macOS from 15 to 26, so those versions never existed.
     """
     if version is None or arch is None:
         version_str, _, cpu_arch = platform.mac_ver()
@@ -765,6 +769,9 @@ def mac_platforms(
         # number.   The minor versions are now the midyear updates.
         minor_version = 0
         for major_version in range(version[0], 10, -1):
+            # In 2025, Apple renumbered all its platforms to version 26.
+            if 15 < major_version < 26:
+                continue
             compat_version = major_version, minor_version
             binary_formats = _mac_binary_formats(compat_version, arch)
             for binary_format in binary_formats:
@@ -1118,7 +1125,8 @@ def interpreter_abi() -> str:
     """
     if interpreter_name() == "cp":
         return next(iter(_cpython_abis(sys.version_info[:2])))
-    return next(iter(_generic_abi()))
+    # Match generic_tags() when the interpreter provides no specific ABI.
+    return next(_generic_abi(), "none")
 
 
 def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
@@ -1168,9 +1176,13 @@ def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
     yield from compatible_tags(interpreter=interp)
 
 
-def create_compatible_tags_selector(
-    tags: Iterable[Tag],
-) -> Callable[[Iterable[tuple[_T, AbstractSet[Tag]]]], Iterator[_T]]:
+class _TagsSelector(Protocol):
+    def __call__(
+        self, /, tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]]
+    ) -> Iterator[_T]: ...
+
+
+def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     """Create a callable to select things compatible with supported tags.
 
     This function accepts an ordered sequence of tags, with the preferred
@@ -1196,19 +1208,20 @@ def create_compatible_tags_selector(
     tag_ranks: dict[Tag, int] = {}
     for rank, tag in enumerate(tags):
         tag_ranks.setdefault(tag, rank)  # ignore duplicate tags, keep first
-    supported_tags = tag_ranks.keys()
 
     def selector(
         tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]],
     ) -> Iterator[_T]:
         ranked_things: list[tuple[_T, int]] = []
         for thing, thing_tags in tagged_things:
-            supported_thing_tags = thing_tags & supported_tags
-            if supported_thing_tags:
-                thing_rank = min(tag_ranks[t] for t in supported_thing_tags)
-                ranked_things.append((thing, thing_rank))
-        return iter(
-            thing for thing, _ in sorted(ranked_things, key=operator.itemgetter(1))
-        )
+            best_rank = None
+            for tag in thing_tags:
+                rank = tag_ranks.get(tag)
+                if rank is not None and (best_rank is None or rank < best_rank):
+                    best_rank = rank
+            if best_rank is not None:
+                ranked_things.append((thing, best_rank))
+        ranked_things.sort(key=operator.itemgetter(1))
+        return (thing for thing, _ in ranked_things)
 
     return selector
