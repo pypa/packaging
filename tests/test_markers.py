@@ -24,6 +24,7 @@ from packaging._parser import (
     Op,
     Value,
     Variable,
+    parse_marker,
     process_python_str,
 )
 from packaging.markers import (
@@ -973,6 +974,18 @@ def test_restoring_state_discards_cached_serialization(format: str) -> None:
     assert str(marker) == str(replacement)
     assert hash(marker) == hash(replacement)
     assert marker == replacement
+
+
+@pytest.mark.parametrize("format", ["dict", "slots"])
+def test_restore_legacy_marker_normalizes_nested_extra(format: str) -> None:
+    # Older pickles can contain unnormalized literals inside parentheses.
+    text = 'os_name == "nt" or (os_name == "posix" and extra == "Dev_Test")'
+    state = {"_markers": parse_marker(text)}
+    marker = Marker.__new__(Marker)
+    marker.__setstate__(state if format == "dict" else (None, state))
+
+    assert marker.evaluate({"os_name": "posix", "extra": "dev-test"})
+    assert marker == Marker(text)
 
 
 def test_pickle_contains_only_the_expression() -> None:
