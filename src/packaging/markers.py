@@ -47,8 +47,11 @@ __all__ = [
     "MarkerAnd",
     "MarkerCompare",
     "MarkerCompareOp",
+    "MarkerLiteral",
     "MarkerNode",
+    "MarkerOperand",
     "MarkerOr",
+    "MarkerVariable",
     "UndefinedComparison",
     "UndefinedEnvironmentName",
     "default_environment",
@@ -550,16 +553,35 @@ MarkerCompareOp = Literal[
 
 
 @dataclass(frozen=True)
+class MarkerVariable:
+    """An environment variable name in a marker comparison."""
+
+    value: str
+
+
+@dataclass(frozen=True)
+class MarkerLiteral:
+    """A string literal in a marker comparison (without surrounding quotes)."""
+
+    value: str
+
+
+MarkerOperand: TypeAlias = Union[MarkerVariable, MarkerLiteral]
+"""One side of a :class:`MarkerCompare`: a variable or a string literal."""
+
+
+@dataclass(frozen=True)
 class MarkerCompare:
     """One comparison from a marker expression (a PEP 508 atom).
 
-    *left*, *op*, and *right* match the parse tree. Each side is the string form
-    of a variable name or literal value (without surrounding quote characters).
+    *left*, *op*, and *right* match the parse tree. Each side is a
+    :class:`MarkerVariable` or :class:`MarkerLiteral`, preserving whether it
+    was written as an environment variable or a quoted string.
     """
 
-    left: str
+    left: MarkerOperand
     op: MarkerCompareOp
-    right: str
+    right: MarkerOperand
 
 
 @dataclass(frozen=True)
@@ -578,29 +600,6 @@ class MarkerOr:
 
 MarkerNode: TypeAlias = MarkerCompare | MarkerAnd | MarkerOr
 """A marker expression: comparison, conjunction, or disjunction."""
-
-
-# Canonical marker environment variable names after normalization
-# (process_env_var + .replace(".", "_")), used to distinguish variables
-# from literal values when serializing a MarkerNode tree.
-_MARKER_VARIABLE_NAMES: frozenset[str] = frozenset(
-    {
-        "python_version",
-        "python_full_version",
-        "os_name",
-        "sys_platform",
-        "platform_release",
-        "platform_system",
-        "platform_version",
-        "platform_machine",
-        "platform_python_implementation",
-        "implementation_name",
-        "implementation_version",
-        "extra",
-        "extras",
-        "dependency_groups",
-    }
-)
 
 
 def _split_marker_or_groups(markers: MarkerList) -> list[list[MarkerList | MarkerItem]]:
@@ -623,7 +622,19 @@ def _marker_expr_to_node(item: MarkerList | MarkerItem) -> MarkerNode:
             raise InvalidMarker("empty parenthesized marker expression")
         return inner
     lhs, op, rhs = item
-    return MarkerCompare(lhs.value, cast("MarkerCompareOp", op.value), rhs.value)
+    return MarkerCompare(
+        (
+            MarkerVariable(lhs.value)
+            if isinstance(lhs, Variable)
+            else MarkerLiteral(lhs.value)
+        ),
+        cast("MarkerCompareOp", op.value),
+        (
+            MarkerVariable(rhs.value)
+            if isinstance(rhs, Variable)
+            else MarkerLiteral(rhs.value)
+        ),
+    )
 
 
 def _markers_to_ast(markers: MarkerList) -> MarkerNode | None:
@@ -657,8 +668,16 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
     tightly than ``or`` in PEP 508 syntax.
     """
     if isinstance(node, MarkerCompare):
-        lhs = node.left if node.left in _MARKER_VARIABLE_NAMES else f'"{node.left}"'
-        rhs = node.right if node.right in _MARKER_VARIABLE_NAMES else f'"{node.right}"'
+        lhs = (
+            node.left.value
+            if isinstance(node.left, MarkerVariable)
+            else f'"{node.left.value}"'
+        )
+        rhs = (
+            node.right.value
+            if isinstance(node.right, MarkerVariable)
+            else f'"{node.right.value}"'
+        )
         return f"{lhs} {node.op} {rhs}"
     if isinstance(node, MarkerAnd):
         inner = " and ".join(
@@ -834,13 +853,23 @@ class Marker:
 
         Example::
 
-            from packaging.markers import Marker, MarkerAnd, MarkerCompare
+            from packaging.markers import (
+                Marker,
+                MarkerAnd,
+                MarkerCompare,
+                MarkerLiteral,
+                MarkerVariable,
+            )
 
             # python_version >= "3.10" and extra == "docs"
             node = MarkerAnd(
                 operands=(
-                    MarkerCompare("python_version", ">=", "3.10"),
-                    MarkerCompare("extra", "==", "docs"),
+                    MarkerCompare(
+                        MarkerVariable("python_version"), ">=", MarkerLiteral("3.10")
+                    ),
+                    MarkerCompare(
+                        MarkerVariable("extra"), "==", MarkerLiteral("docs")
+                    ),
                 )
             )
             m = Marker.from_ast(node)

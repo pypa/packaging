@@ -33,8 +33,10 @@ from packaging.markers import (
     Marker,
     MarkerAnd,
     MarkerCompare,
+    MarkerLiteral,
     MarkerNode,
     MarkerOr,
+    MarkerVariable,
     UndefinedComparison,
     UndefinedEnvironmentName,
     _cached_default_environment,
@@ -969,18 +971,32 @@ class TestMarkerAsAST:
         [
             (
                 'python_version == "2.7"',
-                MarkerCompare("python_version", "==", "2.7"),
+                MarkerCompare(
+                    MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                ),
             ),
             (
                 '"2.7" == python_version',
-                MarkerCompare("2.7", "==", "python_version"),
+                MarkerCompare(
+                    MarkerLiteral("2.7"), "==", MarkerVariable("python_version")
+                ),
+            ),
+            (
+                'os_name == "python_version"',
+                MarkerCompare(
+                    MarkerVariable("os_name"), "==", MarkerLiteral("python_version")
+                ),
             ),
             (
                 'python_version == "2.7" and os_name == "linux"',
                 MarkerAnd(
                     (
-                        MarkerCompare("python_version", "==", "2.7"),
-                        MarkerCompare("os_name", "==", "linux"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                        ),
+                        MarkerCompare(
+                            MarkerVariable("os_name"), "==", MarkerLiteral("linux")
+                        ),
                     )
                 ),
             ),
@@ -988,8 +1004,12 @@ class TestMarkerAsAST:
                 'python_version == "2.7" or os_name == "linux"',
                 MarkerOr(
                     (
-                        MarkerCompare("python_version", "==", "2.7"),
-                        MarkerCompare("os_name", "==", "linux"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                        ),
+                        MarkerCompare(
+                            MarkerVariable("os_name"), "==", MarkerLiteral("linux")
+                        ),
                     )
                 ),
             ),
@@ -1000,11 +1020,21 @@ class TestMarkerAsAST:
                     (
                         MarkerAnd(
                             (
-                                MarkerCompare("python_version", "==", "2.7"),
-                                MarkerCompare("os_name", "==", "linux"),
+                                MarkerCompare(
+                                    MarkerVariable("python_version"),
+                                    "==",
+                                    MarkerLiteral("2.7"),
+                                ),
+                                MarkerCompare(
+                                    MarkerVariable("os_name"),
+                                    "==",
+                                    MarkerLiteral("linux"),
+                                ),
                             )
                         ),
-                        MarkerCompare("sys_platform", "==", "win32"),
+                        MarkerCompare(
+                            MarkerVariable("sys_platform"), "==", MarkerLiteral("win32")
+                        ),
                     )
                 ),
             ),
@@ -1013,11 +1043,21 @@ class TestMarkerAsAST:
                 'sys_platform == "linux")',
                 MarkerAnd(
                     (
-                        MarkerCompare("python_version", "==", "2.7"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                        ),
                         MarkerOr(
                             (
-                                MarkerCompare("sys_platform", "==", "win32"),
-                                MarkerCompare("sys_platform", "==", "linux"),
+                                MarkerCompare(
+                                    MarkerVariable("sys_platform"),
+                                    "==",
+                                    MarkerLiteral("win32"),
+                                ),
+                                MarkerCompare(
+                                    MarkerVariable("sys_platform"),
+                                    "==",
+                                    MarkerLiteral("linux"),
+                                ),
                             )
                         ),
                     )
@@ -1025,7 +1065,9 @@ class TestMarkerAsAST:
             ),
             (
                 '"dev" in dependency_groups',
-                MarkerCompare("dev", "in", "dependency_groups"),
+                MarkerCompare(
+                    MarkerLiteral("dev"), "in", MarkerVariable("dependency_groups")
+                ),
             ),
         ],
     )
@@ -1033,10 +1075,23 @@ class TestMarkerAsAST:
         marker = Marker(marker_string)
         assert marker.as_ast() == expected
 
+    def test_as_ast_distinguishes_variables_and_literals(self) -> None:
+        substring = Marker('sys_platform in "extras"')
+        membership = Marker('"sys_platform" in extras')
+        assert substring.as_ast() == MarkerCompare(
+            MarkerVariable("sys_platform"), "in", MarkerLiteral("extras")
+        )
+        assert membership.as_ast() == MarkerCompare(
+            MarkerLiteral("sys_platform"), "in", MarkerVariable("extras")
+        )
+        assert substring.as_ast() != membership.as_ast()
+
     def test_requirement_marker_as_ast(self) -> None:
         requirement = Requirement('foo; os_name == "posix"')
         assert requirement.marker is not None
-        assert requirement.marker.as_ast() == MarkerCompare("os_name", "==", "posix")
+        assert requirement.marker.as_ast() == MarkerCompare(
+            MarkerVariable("os_name"), "==", MarkerLiteral("posix")
+        )
 
     def test_as_ast_none_when_markers_empty(self) -> None:
         marker = Marker.__new__(Marker)
@@ -1051,7 +1106,9 @@ class TestMarkerAsAST:
     def test_as_ast_skips_empty_or_group(self) -> None:
         marker = Marker.__new__(Marker)
         marker._markers = ["or", *parse_marker('os_name == "posix"')]
-        assert marker.as_ast() == MarkerCompare("os_name", "==", "posix")
+        assert marker.as_ast() == MarkerCompare(
+            MarkerVariable("os_name"), "==", MarkerLiteral("posix")
+        )
 
     def test_invalid_empty_parenthesized_subexpression(self) -> None:
         marker = Marker.__new__(Marker)
@@ -1086,14 +1143,20 @@ class TestMarkerFromAST:
         ("node", "expected_string"),
         [
             (
-                MarkerCompare("python_version", "==", "2.7"),
+                MarkerCompare(
+                    MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                ),
                 'python_version == "2.7"',
             ),
             (
                 MarkerAnd(
                     operands=(
-                        MarkerCompare("python_version", "==", "2.7"),
-                        MarkerCompare("os_name", "==", "linux"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                        ),
+                        MarkerCompare(
+                            MarkerVariable("os_name"), "==", MarkerLiteral("linux")
+                        ),
                     )
                 ),
                 'python_version == "2.7" and os_name == "linux"',
@@ -1101,8 +1164,12 @@ class TestMarkerFromAST:
             (
                 MarkerOr(
                     operands=(
-                        MarkerCompare("python_version", "==", "2.7"),
-                        MarkerCompare("os_name", "==", "linux"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
+                        ),
+                        MarkerCompare(
+                            MarkerVariable("os_name"), "==", MarkerLiteral("linux")
+                        ),
                     )
                 ),
                 'python_version == "2.7" or os_name == "linux"',
@@ -1111,11 +1178,23 @@ class TestMarkerFromAST:
                 # MarkerOr inside MarkerAnd — parens required
                 MarkerAnd(
                     operands=(
-                        MarkerCompare("python_version", ">=", "3.10"),
+                        MarkerCompare(
+                            MarkerVariable("python_version"),
+                            ">=",
+                            MarkerLiteral("3.10"),
+                        ),
                         MarkerOr(
                             operands=(
-                                MarkerCompare("sys_platform", "==", "linux"),
-                                MarkerCompare("sys_platform", "==", "darwin"),
+                                MarkerCompare(
+                                    MarkerVariable("sys_platform"),
+                                    "==",
+                                    MarkerLiteral("linux"),
+                                ),
+                                MarkerCompare(
+                                    MarkerVariable("sys_platform"),
+                                    "==",
+                                    MarkerLiteral("darwin"),
+                                ),
                             )
                         ),
                     )
@@ -1129,11 +1208,21 @@ class TestMarkerFromAST:
                 # MarkerAnd inside MarkerOr — no extra parens needed
                 MarkerOr(
                     operands=(
-                        MarkerCompare("sys_platform", "==", "win32"),
+                        MarkerCompare(
+                            MarkerVariable("sys_platform"), "==", MarkerLiteral("win32")
+                        ),
                         MarkerAnd(
                             operands=(
-                                MarkerCompare("python_version", ">=", "3.10"),
-                                MarkerCompare("os_name", "==", "posix"),
+                                MarkerCompare(
+                                    MarkerVariable("python_version"),
+                                    ">=",
+                                    MarkerLiteral("3.10"),
+                                ),
+                                MarkerCompare(
+                                    MarkerVariable("os_name"),
+                                    "==",
+                                    MarkerLiteral("posix"),
+                                ),
                             )
                         ),
                     )
@@ -1151,7 +1240,9 @@ class TestMarkerFromAST:
         assert m == Marker(expected_string)
 
     def test_extra_normalization(self) -> None:
-        m = Marker.from_ast(MarkerCompare("extra", "==", "My-Extra"))
+        m = Marker.from_ast(
+            MarkerCompare(MarkerVariable("extra"), "==", MarkerLiteral("My-Extra"))
+        )
         assert "my-extra" in str(m)
         assert m.evaluate({"extra": "my-extra"})
         assert not m.evaluate({"extra": "other"})
@@ -1159,8 +1250,10 @@ class TestMarkerFromAST:
     def test_evaluate_correctness(self) -> None:
         node = MarkerAnd(
             operands=(
-                MarkerCompare("python_version", ">=", "3.10"),
-                MarkerCompare("os_name", "==", "posix"),
+                MarkerCompare(
+                    MarkerVariable("python_version"), ">=", MarkerLiteral("3.10")
+                ),
+                MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("posix")),
             )
         )
         m = Marker.from_ast(node)
@@ -1171,14 +1264,22 @@ class TestMarkerFromAST:
         assert m.evaluate(non_matching) == ref.evaluate(non_matching)
 
     def test_in_operator_with_set_variable(self) -> None:
-        m = Marker.from_ast(MarkerCompare("dev", "in", "dependency_groups"))
+        m = Marker.from_ast(
+            MarkerCompare(
+                MarkerLiteral("dev"), "in", MarkerVariable("dependency_groups")
+            )
+        )
         assert m.evaluate({"dependency_groups": {"dev", "docs"}}, context="lock_file")
         assert not m.evaluate({"dependency_groups": {"docs"}}, context="lock_file")
 
     def test_invalid_op_raises(self) -> None:
         with pytest.raises(InvalidMarker):
             Marker.from_ast(
-                MarkerCompare("python_version", cast("Any", "xyzzy"), "3.10")
+                MarkerCompare(
+                    MarkerVariable("python_version"),
+                    cast("Any", "xyzzy"),
+                    MarkerLiteral("3.10"),
+                )
             )
 
 

@@ -147,12 +147,21 @@ Structured marker tree
 ^^^^^^^^^^^^^^^^^^^^^^
 
 :meth:`Marker.as_ast` returns an immutable tree of :class:`MarkerCompare`,
-:class:`MarkerAnd`, and :class:`MarkerOr` nodes (see :class:`MarkerNode`). The
-string form preserves PEP 508 ``and`` / ``or`` precedence.
+:class:`MarkerAnd`, and :class:`MarkerOr` nodes (see :class:`MarkerNode`). Each
+comparison operand is a :class:`MarkerVariable` or :class:`MarkerLiteral`, so
+callers can tell whether a side was written as an environment variable or a
+quoted string. The string form preserves PEP 508 ``and`` / ``or`` precedence.
 
 .. doctest::
 
-    >>> from packaging.markers import Marker, MarkerCompare, MarkerAnd, MarkerOr
+    >>> from packaging.markers import (
+    ...     Marker,
+    ...     MarkerAnd,
+    ...     MarkerCompare,
+    ...     MarkerLiteral,
+    ...     MarkerOr,
+    ...     MarkerVariable,
+    ... )
     >>> py_at_least_310 = Marker('python_version >= "3.10"')
     >>> posix = Marker('os_name == "posix"')
     >>> py_at_least_310 & posix
@@ -172,7 +181,7 @@ string form preserves PEP 508 ``and`` / ``or`` precedence.
     >>> isinstance(node.operands[0], MarkerCompare)
     True
     >>> (node.operands[0].left, node.operands[0].op, node.operands[0].right)
-    ('python_version', '>', '3.12')
+    (MarkerVariable(value='python_version'), '>', MarkerLiteral(value='3.12'))
     >>> isinstance(node.operands[1], MarkerAnd)
     True
     >>> [type(p).__name__ for p in node.operands[1].operands]
@@ -180,9 +189,9 @@ string form preserves PEP 508 ``and`` / ``or`` precedence.
 
 .. versionadded:: 26.5
     :meth:`~Marker.as_ast` and the :class:`MarkerCompare`,
-    :class:`MarkerAnd`, :class:`MarkerOr`, and :class:`MarkerNode` types expose
-    the parsed marker as a tree.
-
+    :class:`MarkerAnd`, :class:`MarkerOr`, :class:`MarkerVariable`,
+    :class:`MarkerLiteral`, :class:`MarkerOperand`, and :class:`MarkerNode`
+    types expose the parsed marker as a tree.
 
 Reference
 ---------
