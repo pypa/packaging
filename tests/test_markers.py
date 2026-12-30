@@ -1272,6 +1272,19 @@ class TestMarkerFromAST:
         assert m.evaluate({"dependency_groups": {"dev", "docs"}}, context="lock_file")
         assert not m.evaluate({"dependency_groups": {"docs"}}, context="lock_file")
 
+    def test_literal_quotes(self) -> None:
+        for value in ('a"b', "a'b"):
+            node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral(value))
+            m = Marker.from_ast(node)
+            assert m.as_ast() == node
+            assert m.evaluate({"os_name": value})
+            assert not m.evaluate({"os_name": "other"})
+
+    def test_literal_with_both_quotes_raises(self) -> None:
+        node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("a\"b'c"))
+        with pytest.raises(InvalidMarker):
+            Marker.from_ast(node)
+
     def test_invalid_op_raises(self) -> None:
         with pytest.raises(InvalidMarker):
             Marker.from_ast(

@@ -668,17 +668,19 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
     tightly than ``or`` in PEP 508 syntax.
     """
     if isinstance(node, MarkerCompare):
-        lhs = (
-            node.left.value
-            if isinstance(node.left, MarkerVariable)
-            else f'"{node.left.value}"'
-        )
-        rhs = (
-            node.right.value
-            if isinstance(node.right, MarkerVariable)
-            else f'"{node.right.value}"'
-        )
-        return f"{lhs} {node.op} {rhs}"
+        operands = []
+        for operand in (node.left, node.right):
+            if isinstance(operand, MarkerVariable):
+                operands.append(operand.value)
+            elif '"' not in operand.value:
+                operands.append(f'"{operand.value}"')
+            elif "'" not in operand.value:
+                operands.append(f"'{operand.value}'")
+            else:
+                raise InvalidMarker(
+                    f"literal {operand.value!r} contains both single and double quotes"
+                )
+        return f"{operands[0]} {node.op} {operands[1]}"
     if isinstance(node, MarkerAnd):
         inner = " and ".join(
             _serialize_node(op, _parens=isinstance(op, MarkerOr))
@@ -846,7 +848,8 @@ class Marker:
         The node tree is serialized to a PEP 508 string and parsed by the
         normal constructor, so all validation and normalization (including
         ``PEP 503`` canonicalization of extra names) are applied automatically.
-        An invalid operator or unknown structure raises :exc:`InvalidMarker`.
+        An invalid operator, an unrepresentable literal, or an unknown structure
+        raises :exc:`InvalidMarker`.
 
         :param node: The root of a marker expression tree.
         :returns: A new :class:`Marker` equivalent to the given tree.
