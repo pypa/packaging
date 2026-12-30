@@ -150,9 +150,9 @@ def _get_sequence(
     """Get a list value from the dictionary and verify it's the expected items type."""
     if (value := _get(d, Sequence, key)) is None:  # type: ignore[type-abstract]
         return None
-    if isinstance(value, (str, bytes, bytearray)):
-        # special case: str, bytes, and bytearray are Sequences, but we want to reject
-        # them
+    if isinstance(value, str):
+        # Special case: str is a Sequence, but we want to reject it
+        # Note bytes can't come from TOML, and non-empty bytes get rejected later anyway
         raise PylockValidationError(
             f"Unexpected type {type(value).__name__} (expected Sequence)",
             context=key,
