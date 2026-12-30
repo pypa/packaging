@@ -674,14 +674,16 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
                 operands.append(operand.value)
             elif isinstance(operand, MarkerLiteral):
                 if '"' not in operand.value:
-                    operands.append(f'"{operand.value}"')
+                    quote = '"'
                 elif "'" not in operand.value:
-                    operands.append(f"'{operand.value}'")
+                    quote = "'"
                 else:
                     raise InvalidMarker(
                         f"literal {operand.value!r} contains both single and "
                         "double quotes"
                     )
+                escaped = operand.value.encode("unicode_escape").decode("ascii")
+                operands.append(f"{quote}{escaped}{quote}")
             else:
                 raise InvalidMarker(f"invalid marker operand {operand!r}")
         return f"{operands[0]} {node.op} {operands[1]}"

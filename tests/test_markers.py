@@ -1321,6 +1321,17 @@ class TestMarkerFromAST:
             assert m.evaluate({"os_name": value})
             assert not m.evaluate({"os_name": "other"})
 
+    @pytest.mark.parametrize(
+        "value",
+        ["a\\b", "\\", "a\nb", "a\tb", "\x00", "é", "😀"],
+    )
+    def test_literal_escapes(self, value: str) -> None:
+        node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral(value))
+        m = Marker.from_ast(node)
+        assert m.as_ast() == node
+        assert m.evaluate({"os_name": value})
+        assert not m.evaluate({"os_name": "other"})
+
     def test_literal_with_both_quotes_raises(self) -> None:
         node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("a\"b'c"))
         with pytest.raises(InvalidMarker):
