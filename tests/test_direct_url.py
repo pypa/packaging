@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import pickle
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -291,6 +291,39 @@ def test_validate_error() -> None:
     direct_url = DirectUrl(url="file:///projects/myproject")
     with pytest.raises(DirectUrlValidationError):
         direct_url.validate()
+
+
+@pytest.mark.parametrize(
+    ("url", "expected_message"),
+    [
+        (None, "Missing required value in 'url'"),
+        (123, "Unexpected type int (expected str) in 'url'"),
+    ],
+)
+def test_validate_invalid_url_type(url: object, expected_message: str) -> None:
+    direct_url = DirectUrl(url=cast("str", url), dir_info=DirInfo())
+    with pytest.raises(DirectUrlValidationError) as exc_info:
+        direct_url.validate()
+    assert exc_info.value.context == "url"
+    assert str(exc_info.value) == expected_message
+
+
+def test_dir_info_url_invalid_ipv6_raises_validation_error() -> None:
+    malformed_url = "file://[::1/projects/myproject"
+    with pytest.raises(DirectUrlValidationError) as exc_info:
+        DirectUrl.from_dict({"url": malformed_url, "dir_info": {}})
+    assert isinstance(exc_info.value.__cause__, ValueError)
+    assert exc_info.value.context == "url"
+    assert str(exc_info.value) == f"{exc_info.value.__cause__} in 'url'"
+
+    direct_url = DirectUrl(url=malformed_url, dir_info=DirInfo())
+    with pytest.raises(DirectUrlValidationError) as validate_exc_info:
+        direct_url.validate()
+    assert isinstance(validate_exc_info.value.__cause__, ValueError)
+    assert validate_exc_info.value.context == "url"
+    assert (
+        str(validate_exc_info.value) == f"{validate_exc_info.value.__cause__} in 'url'"
+    )
 
 
 @pytest.mark.parametrize(
