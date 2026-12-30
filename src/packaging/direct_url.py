@@ -185,10 +185,15 @@ class ArchiveInfo:
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
         hashes = _get(d, Mapping, "hashes")  # type: ignore[type-abstract]
-        if hashes is not None and not all(isinstance(h, str) for h in hashes.values()):
-            raise DirectUrlValidationError(
-                "Hash values must be strings", context="hashes"
-            )
+        if hashes is not None:
+            if not all(isinstance(a, str) and a for a in hashes):
+                raise DirectUrlValidationError(
+                    "Hash algorithms must be non-empty strings", context="hashes"
+                )
+            if not all(isinstance(h, str) and h for h in hashes.values()):
+                raise DirectUrlValidationError(
+                    "Hash values must be non-empty strings", context="hashes"
+                )
         legacy_hash = _get(d, str, "hash")
         if legacy_hash is not None:
             if "=" not in legacy_hash:
@@ -197,6 +202,11 @@ class ArchiveInfo:
                     context="hash",
                 )
             hash_algorithm, hash_value = legacy_hash.split("=", 1)
+            if not hash_algorithm or not hash_value:
+                raise DirectUrlValidationError(
+                    "Invalid hash format (expected '<algorithm>=<hash>')",
+                    context="hash",
+                )
             if hashes is None:
                 # if `hashes` are not present, we can derive it from the legacy `hash`
                 hashes = {hash_algorithm: hash_value}

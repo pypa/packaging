@@ -99,7 +99,7 @@ def test_to_dict_generate_legacy_hash_multiple_hashes() -> None:
 def test_validate_archive_info_hashes() -> None:
     with pytest.raises(
         DirectUrlValidationError,
-        match=r"Hash values must be strings in 'archive_info.hashes'",
+        match=r"Hash values must be non-empty strings in 'archive_info.hashes'",
     ):
         DirectUrl.from_dict(
             {
@@ -107,6 +107,44 @@ def test_validate_archive_info_hashes() -> None:
                 "archive_info": {
                     "hashes": {"md5": 12345},
                 },
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    "hashes",
+    [
+        {123: "abc"},
+        {b"sha256": "abc"},
+        {"": "abc"},
+        {"sha256": ""},
+    ],
+)
+def test_validate_archive_info_hashes_invalid_entries(
+    hashes: dict[object, object],
+) -> None:
+    with pytest.raises(DirectUrlValidationError, match=r"in 'archive_info.hashes'"):
+        DirectUrl.from_dict(
+            {
+                "url": "https://example.com/archive.zip",
+                "archive_info": {"hashes": hashes},
+            }
+        )
+
+
+@pytest.mark.parametrize("legacy_hash", ["=", "sha256=", "=abc"])
+def test_validate_archive_info_hash_empty_parts(legacy_hash: str) -> None:
+    with pytest.raises(
+        DirectUrlValidationError,
+        match=(
+            r"Invalid hash format \(expected '<algorithm>=<hash>'\) "
+            r"in 'archive_info.hash'"
+        ),
+    ):
+        DirectUrl.from_dict(
+            {
+                "url": "https://example.com/archive.zip",
+                "archive_info": {"hash": legacy_hash},
             }
         )
 
