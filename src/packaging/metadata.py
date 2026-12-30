@@ -318,6 +318,12 @@ _RAW_TO_EMAIL_MAPPING = {raw: email for email, raw in _EMAIL_TO_RAW_MAPPING.item
 # CPython releases without the CVE-2024-6923 fix any ``str.splitlines``
 # boundary ends the header line, so fold all of them, not just "\n".
 _LINE_BOUNDARY_RE = re.compile(r"\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]")
+# A newline already followed by a space or tab is a fold that parse_email
+# kept in the value, so write it back as is instead of indenting it again.
+_FOLDED_CRLF_RE = re.compile(r"\r\n(?=[ \t])")
+_UNFOLDED_LINE_BOUNDARY_RE = re.compile(
+    r"\r?\n(?![ \t])|[\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]"
+)
 
 
 # This class is for writing RFC822 messages
@@ -335,7 +341,8 @@ class RFC822Policy(email.policy.EmailPolicy):
 
     def header_store_parse(self, name: str, value: str) -> tuple[str, str]:
         size = len(name) + 2
-        value = _LINE_BOUNDARY_RE.sub("\n" + " " * size, value)
+        value = _FOLDED_CRLF_RE.sub("\n", value)
+        value = _UNFOLDED_LINE_BOUNDARY_RE.sub("\n" + " " * size, value)
         return (name, value)
 
 
