@@ -413,6 +413,27 @@ class TestMetadata:
 
         assert meta.description_content_type == "text/plain; charset=utf-8"
 
+    def test_from_email_description_content_type_comment(self) -> None:
+        meta = metadata.Metadata.from_email(
+            "Metadata-Version: 2.6\n"
+            "Name: packaging\n"
+            "Version: 1.0\n"
+            "Description-Content-Type: text/markdown (README)\n"
+        )
+        assert meta.description_content_type == "text/markdown (README)"
+
+    def test_from_email_description_content_type_invalid_with_comment(self) -> None:
+        with pytest.raises(ExceptionGroup) as exc_info:
+            metadata.Metadata.from_email(
+                "Metadata-Version: 2.6\n"
+                "Name: packaging\n"
+                "Version: 1.0\n"
+                "Description-Content-Type: application/json (text/plain)\n"
+            )
+        errors = _invalid_metadata_exceptions(exc_info.value.exceptions)
+        assert len(errors) == 1
+        assert errors[0].field == "description-content-type"
+
     def test_from_email_unparsed_valid_field_name(self) -> None:
         with pytest.raises(ExceptionGroup):
             metadata.Metadata.from_email(
@@ -773,6 +794,10 @@ class TestMetadata:
             "text/markdown; charset=UTF-8; variant=CommonMark",
             "text/markdown; variant=GFM",
             "text/markdown; variant=CommonMark",
+            "text/markdown (README)",
+            "text/plain (comment)",
+            "text (comment)/markdown",
+            "(comment)text/markdown",
         ],
     )
     def test_valid_description_content_type(self, content_type: str) -> None:
@@ -786,6 +811,10 @@ class TestMetadata:
         "content_type",
         [
             "application/json",
+            "application/json (text/plain)",
+            "nonsense (text/plain)",
+            "text/markdown (README); charset=ascii",
+            "text/markdown (README); variant=BAD",
             "text/plain; charset=ascii",
             "text/markdown; variant=gfm",
             "text/markdown; variant=commonmark",

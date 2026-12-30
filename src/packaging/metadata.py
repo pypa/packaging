@@ -681,13 +681,10 @@ class _Validator(Generic[_T_co]):
             raise self._invalid_metadata(msg, cause=defect) from defect
 
         content_type, parameters = (
-            # Defaults to `text/plain` if parsing failed.
-            message.get_content_type().lower(),
+            content_type_header.content_type.lower(),
             content_type_header.params,
         )
-        # Check if content-type is valid or defaulted to `text/plain` and thus was
-        # not parseable.
-        if content_type not in content_types or content_type not in value.lower():
+        if content_type not in content_types:
             raise self._invalid_metadata(invalid_msg)
 
         charset = parameters.get("charset", "UTF-8")
