@@ -121,6 +121,13 @@ the locks with:
 
     $ nox -s locks -- --upgrade
 
+To refresh one package across the locks while preferring the other locked versions,
+use ``--upgrade-package``. Add ``--upgrade`` to move the upload cutoff forward.
+
+.. code-block:: console
+
+    $ nox -s locks -- --upgrade-package certifi
+
 Use ``nox -s locks -- --locked`` to check the committed files. Each downstream
 release is pinned by URL and SHA-256 in ``tasks/downstream/nab.toml``.
 The fixture plans import shared groups from the root ``pyproject.toml``. Historical
