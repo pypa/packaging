@@ -690,6 +690,15 @@ class TestMarker:
         assert raw == Marker(f'"foo-bar" not in {variable}')
         assert hash(raw) == hash(Marker(f'"foo-bar" not in {variable}'))
 
+    def test_nested_extra_str_normalization_in_conjunction(self) -> None:
+        marker = Marker(
+            '(extra == "My-Extra" and os_name == "posix") or python_version >= "3.10"'
+        )
+        assert (
+            str(marker) == '(extra == "my-extra" and os_name == "posix") '
+            'or python_version >= "3.10"'
+        )
+
     def test_python_full_version_untagged_user_provided(self) -> None:
         """A user-provided python_full_version ending with a + is also repaired."""
         assert Marker("python_full_version < '3.12'").evaluate(
@@ -1293,6 +1302,22 @@ class TestMarkerFromAST:
         assert "my-extra" in str(m)
         assert m.evaluate({"extra": "my-extra"})
         assert not m.evaluate({"extra": "other"})
+
+    def test_nested_extra_normalization(self) -> None:
+        extra = MarkerCompare(MarkerVariable("extra"), "==", MarkerLiteral("My-Extra"))
+        os_name = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("posix"))
+        py = MarkerCompare(
+            MarkerVariable("python_version"), ">=", MarkerLiteral("3.10")
+        )
+        node = MarkerAnd(operands=(MarkerAnd(operands=(extra, os_name)), py))
+        m = Marker.from_ast(node)
+        assert 'extra == "my-extra"' in str(m)
+        assert m.evaluate(
+            {"extra": "my-extra", "os_name": "posix", "python_version": "3.12"}
+        )
+        assert not m.evaluate(
+            {"extra": "other", "os_name": "posix", "python_version": "3.12"}
+        )
 
     def test_evaluate_correctness(self) -> None:
         node = MarkerAnd(

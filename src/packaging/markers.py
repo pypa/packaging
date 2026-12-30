@@ -251,7 +251,12 @@ def _normalize_extra_values(results: MarkerList) -> MarkerList:
     Normalize extra values.
     """
 
-    return [_normalize_extras(r) for r in results]
+    return [
+        _normalize_extra_values(item)
+        if isinstance(item, list)
+        else _normalize_extras(item)
+        for item in results
+    ]
 
 
 _GROUP_TYPES: Final = (list, tuple)
