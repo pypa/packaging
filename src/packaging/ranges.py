@@ -1983,6 +1983,7 @@ class VersionRange:
 
             if not parsed.is_prerelease:
                 if not found_final:
+                    all_nonfinal.clear()
                     yield from arbitrary_strings
                     arbitrary_strings.clear()
                     found_final = True

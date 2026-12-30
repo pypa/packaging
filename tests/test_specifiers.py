@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 import copy
+import gc
 import itertools
 import operator
 import pickle
 import re
 import sys
 import typing
+import weakref
 
 import pytest
 
@@ -3843,6 +3845,25 @@ def test_filter_keyed_none_version_is_skipped() -> None:
         {"v": "1.0"},
         {"v": "2.0"},
     ]
+
+
+@pytest.mark.parametrize("spec", ["", ">=0"])
+@pytest.mark.parametrize("as_range", [False, True])
+def test_filter_releases_discarded_prereleases(spec: str, as_range: bool) -> None:
+    class Candidate:
+        def __init__(self, version: str) -> None:
+            self.version = version
+
+    pending = [Candidate("2"), Candidate("1"), Candidate("1rc1")]
+    ref = weakref.ref(pending[-1])
+    items = (pending.pop() for _ in range(len(pending)))
+    specifiers = SpecifierSet(spec)
+    matcher = specifiers.to_range() if as_range else specifiers
+    matches = matcher.filter(items, key=lambda item: item.version)
+    assert next(matches).version == "1"
+    gc.collect()
+    assert ref() is None
+    assert [item.version for item in matches] == ["2"]
 
 
 def test_filter_arbitrary_pep440_unparsable_buffer_flush() -> None:

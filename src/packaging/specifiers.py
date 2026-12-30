@@ -1560,7 +1560,9 @@ def _pep440_filter_prereleases(
         if not parsed.is_prerelease:
             # Final release found - flush arbitrary strings, then yield
             if not found_final:
+                all_nonfinal.clear()
                 yield from arbitrary_strings
+                arbitrary_strings.clear()
                 found_final = True
             yield item
             continue
