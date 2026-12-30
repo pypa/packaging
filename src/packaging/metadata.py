@@ -443,10 +443,14 @@ def parse_email(data: bytes | str) -> tuple[RawMetadata, dict[str, list[str]]]:
                 # Turn our chunks back into a Header object, then let that
                 # Header object do the right thing to turn them into a
                 # string for us.
-                value.append(str(email.header.make_header(chunks)))
+                value.append(str(email.header.make_header(chunks)).rstrip(" \t"))
             # This is already a string, so just add it.
             else:
-                value.append(h)
+                # Trailing whitespace is not part of a header value;
+                # the email parser strips it at the start of the value
+                # but keeps it at the end, which would otherwise make
+                # e.g. ``Name: foo `` fail validation.
+                value.append(h.rstrip(" \t"))
 
         # We've processed all of our values to get them into a list of str,
         # but we may have mojibake data, in which case this is an unparsed
