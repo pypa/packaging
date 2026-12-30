@@ -377,7 +377,7 @@ class TestMetadata:
 
     def test_from_email_validate_returns_valid_metadata(self) -> None:
         meta = metadata.Metadata.from_email(
-            "Metadata-Version: 2.6\nName: packaging\nVersion: 1.0\n",
+            "Metadata-Version: 2.6 \nName: packaging \nVersion: 1.0 \n",
             validate=True,
         )
 
