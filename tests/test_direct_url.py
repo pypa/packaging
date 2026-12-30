@@ -432,3 +432,31 @@ def test_pickle_old_dict_state_wrong_keys(state: dict[str, Any]) -> None:
     data = pickle.dumps(_OldPickle(DirectUrl, state))
     with pytest.raises(TypeError, match="DirectUrl"):
         pickle.loads(data)
+
+
+@pytest.mark.parametrize(
+    "archive_info",
+    [
+        {"hashes": {123: "abc"}},
+        {"hashes": {b"sha256": "abc"}},
+        {"hashes": {"": "abc"}},
+        {"hashes": {"sha256": ""}},
+        {"hash": "="},
+        {"hash": "sha256="},
+        {"hash": "=abc"},
+    ],
+)
+def test_archive_info_rejects_invalid_hashes(archive_info: dict[str, object]) -> None:
+    with pytest.raises(DirectUrlValidationError):
+        DirectUrl.from_dict(
+            {"url": "https://example.com/archive.zip", "archive_info": archive_info}
+        )
+
+
+def test_archive_info_validate_rejects_non_string_hash_key() -> None:
+    url = DirectUrl(
+        url="https://example.com/archive.zip",
+        archive_info=ArchiveInfo(hashes={b"sha256": "abc"}),  # type: ignore[dict-item]
+    )
+    with pytest.raises(DirectUrlValidationError):
+        url.validate()
