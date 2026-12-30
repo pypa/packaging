@@ -1106,6 +1106,12 @@ class TestMarkerAsAST:
         with pytest.raises(InvalidMarker, match="empty parenthesized"):
             _ = marker.as_ast()
 
+    def test_invalid_empty_marker_expression(self) -> None:
+        marker = Marker.__new__(Marker)
+        marker._markers = ["or"]
+        with pytest.raises(InvalidMarker, match="empty marker expression"):
+            _ = marker.as_ast()
+
 
 class TestMarkerFromAST:
     @pytest.mark.parametrize(

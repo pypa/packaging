@@ -845,7 +845,8 @@ class Marker:
 
         """
         node = _markers_to_ast(self._markers)
-        assert node is not None
+        if node is None:
+            raise InvalidMarker("empty marker expression")
         return node
 
     @classmethod
