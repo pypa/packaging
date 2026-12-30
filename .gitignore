@@ -1,6 +1,7 @@
 *.egg-info/
 *.egg
 *.py[co]
+.DS_Store
 
 .[nt]ox/
 .cache/

@@ -35,7 +35,7 @@ if typing.TYPE_CHECKING:
     from .licenses import NormalizedLicenseExpression
     from .version import Version
 
-T = typing.TypeVar("T")
+_T_co = typing.TypeVar("_T_co", covariant=True)
 
 
 __all__ = [
@@ -563,7 +563,7 @@ _MetadataVersion = Literal[
 _REQUIRED_ATTRS = frozenset(["metadata_version", "name", "version"])
 
 
-class _Validator(Generic[T]):
+class _Validator(Generic[_T_co]):
     """Validate a metadata field.
 
     All _process_*() methods correspond to a core metadata field. The method is
@@ -588,7 +588,7 @@ class _Validator(Generic[T]):
         self.name = name
         self.raw_name = _RAW_TO_EMAIL_MAPPING[name]
 
-    def __get__(self, instance: Metadata, _owner: type[Metadata]) -> T:
+    def __get__(self, instance: Metadata, _owner: type[Metadata]) -> _T_co:
         # With Python 3.8, the caching can be replaced with functools.cached_property().
         # No need to check the cache as attribute lookup will resolve into the
         # instance's __dict__ before __get__ is called.
@@ -601,7 +601,9 @@ class _Validator(Generic[T]):
         # converters never have to deal with the None union.
         if self.name in _REQUIRED_ATTRS or value is not None:
             try:
-                converter: Callable[[Any], T] = getattr(self, f"_process_{self.name}")
+                converter: Callable[[Any], _T_co] = getattr(
+                    self, f"_process_{self.name}"
+                )
             except AttributeError:
                 pass
             else:
@@ -613,7 +615,7 @@ class _Validator(Generic[T]):
         except KeyError:
             pass
 
-        return cast("T", value)
+        return cast("_T_co", value)
 
     def _invalid_metadata(
         self, msg: str, cause: Exception | None = None

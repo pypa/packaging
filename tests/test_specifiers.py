@@ -2643,6 +2643,13 @@ class TestSpecifierSet:
         assert SpecifierSet("==1.0") != 12
         assert not SpecifierSet("==1.0") == 12
 
+    def test_comparison_invalid_string(self) -> None:
+        assert SpecifierSet(">=1") != "lolwat"
+        assert not SpecifierSet(">=1") == "lolwat"
+        assert operator.ne("lolwat", SpecifierSet(">=1"))
+        assert not operator.eq("lolwat", SpecifierSet(">=1"))
+        assert operator.not_(operator.contains([SpecifierSet(">=1")], "lolwat"))
+
     @pytest.mark.parametrize(
         ("left", "right", "expected"),
         [

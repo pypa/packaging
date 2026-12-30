@@ -49,6 +49,10 @@ class CyclicDependencyGroup(ValueError):
     .. versionadded:: 26.1
     """
 
+    requested_group: str
+    group: str
+    include_group: str
+
     def __init__(self, requested_group: str, group: str, include_group: str) -> None:
         self.requested_group = requested_group
         self.group = group
@@ -94,6 +98,8 @@ class DependencyGroupInclude:
 
     __slots__ = ("include_group",)
 
+    include_group: str
+
     def __init__(self, include_group: str) -> None:
         """
         Initialize a DependencyGroupInclude.
@@ -119,6 +125,8 @@ class DependencyGroupResolver:
 
     .. versionadded:: 26.1
     """
+
+    dependency_groups: dict[str, Sequence[str | Mapping[str, str]]]
 
     def __init__(
         self,
@@ -237,7 +245,9 @@ class DependencyGroupResolver:
             )
             return ()
 
-        if not isinstance(raw_group, Sequence):
+        # The type hints exclude bytes and bytearray, but they are Sequences at runtime.
+        is_bytes = isinstance(raw_group, (bytes, bytearray))
+        if is_bytes or not isinstance(raw_group, Sequence):
             errors.error(
                 TypeError(f"Dependency group {group!r} is not a sequence type.")
             )
