@@ -672,22 +672,31 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
         for operand in (node.left, node.right):
             if isinstance(operand, MarkerVariable):
                 operands.append(operand.value)
-            elif '"' not in operand.value:
-                operands.append(f'"{operand.value}"')
-            elif "'" not in operand.value:
-                operands.append(f"'{operand.value}'")
+            elif isinstance(operand, MarkerLiteral):
+                if '"' not in operand.value:
+                    operands.append(f'"{operand.value}"')
+                elif "'" not in operand.value:
+                    operands.append(f"'{operand.value}'")
+                else:
+                    raise InvalidMarker(
+                        f"literal {operand.value!r} contains both single and "
+                        "double quotes"
+                    )
             else:
-                raise InvalidMarker(
-                    f"literal {operand.value!r} contains both single and double quotes"
-                )
+                raise InvalidMarker(f"invalid marker operand {operand!r}")
         return f"{operands[0]} {node.op} {operands[1]}"
     if isinstance(node, MarkerAnd):
         inner = " and ".join(
+            _serialize_node(op, _parens=not isinstance(op, MarkerCompare))
+            for op in node.operands
+        )
+    elif isinstance(node, MarkerOr):
+        inner = " or ".join(
             _serialize_node(op, _parens=isinstance(op, MarkerOr))
             for op in node.operands
         )
-    else:  # MarkerOr
-        inner = " or ".join(_serialize_node(op) for op in node.operands)
+    else:
+        raise InvalidMarker(f"invalid marker node {node!r}")
     return f"({inner})" if _parens else inner
 
 
@@ -849,8 +858,10 @@ class Marker:
         The node tree is serialized to a PEP 508 string and parsed by the
         normal constructor, so all validation and normalization (including
         ``PEP 503`` canonicalization of extra names) are applied automatically.
-        An invalid operator, an unrepresentable literal, or an unknown structure
-        raises :exc:`InvalidMarker`.
+        Legacy comparisons that the parser still accepts (such as non-``==``
+        comparisons on ``extra``) are also accepted. An invalid operator, an
+        unrepresentable literal, or an unknown structure raises
+        :exc:`InvalidMarker`.
 
         :param node: The root of a marker expression tree.
         :returns: A new :class:`Marker` equivalent to the given tree.

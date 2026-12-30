@@ -1326,6 +1326,24 @@ class TestMarkerFromAST:
         with pytest.raises(InvalidMarker):
             Marker.from_ast(node)
 
+    def test_from_ast_preserves_nested_groups(self) -> None:
+        a = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("posix"))
+        b = MarkerCompare(MarkerVariable("sys_platform"), "==", MarkerLiteral("linux"))
+        c = MarkerCompare(MarkerVariable("python_version"), ">=", MarkerLiteral("3.10"))
+        for node in (
+            MarkerAnd(operands=(MarkerAnd(operands=(a, b)), c)),
+            MarkerOr(operands=(MarkerOr(operands=(a, b)), c)),
+        ):
+            assert Marker.from_ast(node).as_ast() == node
+
+    def test_invalid_structure_raises(self) -> None:
+        with pytest.raises(InvalidMarker):
+            Marker.from_ast(cast("Any", "not a node"))
+        with pytest.raises(InvalidMarker):
+            Marker.from_ast(
+                MarkerCompare(cast("Any", "os_name"), "==", MarkerLiteral("posix"))
+            )
+
     def test_invalid_op_raises(self) -> None:
         with pytest.raises(InvalidMarker):
             Marker.from_ast(

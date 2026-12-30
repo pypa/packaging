@@ -188,10 +188,10 @@ quoted string. The string form preserves PEP 508 ``and`` / ``or`` precedence.
     ['MarkerCompare', 'MarkerCompare']
 
 .. versionadded:: 26.5
-    :meth:`~Marker.as_ast` and the :class:`MarkerCompare`,
-    :class:`MarkerAnd`, :class:`MarkerOr`, :class:`MarkerVariable`,
-    :class:`MarkerLiteral`, :class:`MarkerOperand`, and :class:`MarkerNode`
-    types expose the parsed marker as a tree.
+    :meth:`~Marker.as_ast`, :meth:`~Marker.from_ast`, and the
+    :class:`MarkerCompare`, :class:`MarkerAnd`, :class:`MarkerOr`,
+    :class:`MarkerVariable`, :class:`MarkerLiteral`, :class:`MarkerOperand`, and
+    :class:`MarkerNode` types expose the parsed marker as a tree.
 
 Reference
 ---------
