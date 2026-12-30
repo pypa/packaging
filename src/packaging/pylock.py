@@ -151,7 +151,8 @@ def _get_sequence(
     if (value := _get(d, Sequence, key)) is None:  # type: ignore[type-abstract]
         return None
     if isinstance(value, str):
-        # special case: str is a Sequence, but we want to reject it
+        # Special case: str is a Sequence, but we want to reject it
+        # Note bytes can't come from TOML, and non-empty bytes get rejected later anyway
         raise PylockValidationError(
             f"Unexpected type {type(value).__name__} (expected Sequence)",
             context=key,
