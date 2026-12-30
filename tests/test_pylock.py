@@ -4,12 +4,15 @@ import copy
 import datetime
 import pickle
 import sys
+from decimal import Decimal
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pytest
 import tomli_w
 
+from packaging.direct_url import DirectUrl
 from packaging.markers import Marker
 from packaging.pylock import (
     Package,
@@ -987,3 +990,61 @@ def test_pickle_old_dict_state_loads() -> None:
     pylock = _pickle_example()
     # Dataclass equality also checks the type of each nested object.
     assert pickle.loads(pickle.dumps(_dict_state(pylock))) == pylock
+
+
+def test_to_dict_exotic_mapping() -> None:
+    """Test pylock.to_dict() supports exotic mapping types.
+
+    In particular test Mappings that don't support deepcopy which
+    dataclass.asdict() relies on.
+    """
+    assert Pylock.from_dict(
+        {
+            "lock-version": "1.0",
+            "created-by": "test",
+            "packages": [],
+            "tool": MappingProxyType({"x": 1}),
+        }
+    ).to_dict()["tool"] == {"x": 1}
+
+
+def test_to_dict_deepcopy() -> None:
+    """Test pylock.to_dict() takes a deep copy of mappings and sequences."""
+    tool = {"x": 1, "y": [1, 2], "z": {"a": 1}}
+    pylock = Pylock.from_dict(
+        {
+            "lock-version": "1.0",
+            "created-by": "test",
+            "packages": [],
+            "tool": tool,
+        }
+    ).to_dict()
+    assert pylock["tool"] == tool
+    pylock["tool"]["y"].append(3)
+    pylock["tool"]["z"].update({"b": 2})
+    assert tool["y"] == [1, 2]
+    assert tool["z"] == {"a": 1}
+
+
+def test_to_dict_unusual_types() -> None:
+    """Test unusual types are preserved in free mappings.
+
+    In case a toml parser/serializer would use uncommon types.
+    Also test that arbitrary dataclasses in free mappings are not converted to dicts.
+    """
+    assert Pylock.from_dict(
+        {
+            "lock-version": "1.0",
+            "created-by": "test",
+            "packages": [],
+            "tool": {
+                "x": Decimal("1.1"),
+                "y": 1.1,
+                "z": DirectUrl(url="https://g.c/o/r"),
+            },
+        }
+    ).to_dict()["tool"] == {
+        "x": Decimal("1.1"),
+        "y": 1.1,
+        "z": DirectUrl(url="https://g.c/o/r"),
+    }
