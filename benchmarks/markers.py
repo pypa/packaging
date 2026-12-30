@@ -68,3 +68,13 @@ class TimeMarkerSuite:
         else:
             for m in self.markers:
                 m.evaluate(self.env)
+
+    @add_attributes(pretty_name="Marker as_ast")
+    def time_as_ast(self) -> None:
+        for m in self.markers:
+            m.as_ast()
+
+    @add_attributes(pretty_name="Marker from_ast")
+    def time_from_ast(self) -> None:
+        for m in self.markers:
+            Marker.from_ast(m.as_ast())

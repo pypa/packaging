@@ -19,9 +19,18 @@ import platform
 import sys
 from collections.abc import Callable
 from collections.abc import Set as AbstractSet
-from typing import TYPE_CHECKING, Final, Literal, TypedDict, cast
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, Literal, TypeAlias, TypedDict, cast
 
-from ._parser import MarkerAtom, MarkerList, MarkerLogical, Op, Value, Variable
+from ._parser import (
+    MarkerAtom,
+    MarkerItem,
+    MarkerList,
+    MarkerLogical,
+    Op,
+    Value,
+    Variable,
+)
 from ._parser import parse_marker as _parse_marker
 from ._tokenizer import ParserSyntaxError
 from .specifiers import InvalidSpecifier, Specifier
@@ -35,6 +44,14 @@ __all__ = [
     "EvaluateContext",
     "InvalidMarker",
     "Marker",
+    "MarkerAnd",
+    "MarkerCompare",
+    "MarkerCompareOp",
+    "MarkerLiteral",
+    "MarkerNode",
+    "MarkerOperand",
+    "MarkerOr",
+    "MarkerVariable",
     "UndefinedComparison",
     "UndefinedEnvironmentName",
     "default_environment",
@@ -521,6 +538,176 @@ def prepare_environment(
     return _repair_python_full_version(current_environment)
 
 
+MarkerCompareOp = Literal[
+    "===",
+    "==",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "~=",
+    "in",
+    "not in",
+]
+
+
+@dataclass(frozen=True)
+class MarkerVariable:
+    """An environment variable name in a marker comparison."""
+
+    value: str
+
+
+@dataclass(frozen=True)
+class MarkerLiteral:
+    """A string literal in a marker comparison (without surrounding quotes)."""
+
+    value: str
+
+
+MarkerOperand: TypeAlias = MarkerVariable | MarkerLiteral
+"""One side of a :class:`MarkerCompare`: a variable or a string literal."""
+
+
+@dataclass(frozen=True)
+class MarkerCompare:
+    """One comparison from a marker expression (a PEP 508 atom).
+
+    *left*, *op*, and *right* match the parse tree. Each side is a
+    :class:`MarkerVariable` or :class:`MarkerLiteral`, preserving whether it
+    was written as an environment variable or a quoted string.
+    """
+
+    left: MarkerOperand
+    op: MarkerCompareOp
+    right: MarkerOperand
+
+
+@dataclass(frozen=True)
+class MarkerAnd:
+    """The boolean ``and`` of two or more sub-expressions."""
+
+    operands: tuple[MarkerNode, ...]
+
+
+@dataclass(frozen=True)
+class MarkerOr:
+    """The boolean ``or`` of two or more sub-expressions."""
+
+    operands: tuple[MarkerNode, ...]
+
+
+MarkerNode: TypeAlias = MarkerCompare | MarkerAnd | MarkerOr
+"""A marker expression: comparison, conjunction, or disjunction."""
+
+
+def _split_marker_or_groups(markers: MarkerList) -> list[list[MarkerList | MarkerItem]]:
+    """Split a marker list into ``or`` groups (each group is ``and``-combined)."""
+    groups: list[list[MarkerList | MarkerItem]] = [[]]
+    for item in markers:
+        if item == "or":
+            groups.append([])
+        elif item == "and":
+            continue
+        else:
+            groups[-1].append(item)
+    return groups
+
+
+def _marker_expr_to_node(item: MarkerList | MarkerItem) -> MarkerNode:
+    if isinstance(item, list):
+        inner = _markers_to_ast(item)
+        if inner is None:
+            raise InvalidMarker("empty parenthesized marker expression")
+        return inner
+    lhs, op, rhs = item
+    return MarkerCompare(
+        (
+            MarkerVariable(lhs.value)
+            if isinstance(lhs, Variable)
+            else MarkerLiteral(lhs.value)
+        ),
+        cast("MarkerCompareOp", op.value),
+        (
+            MarkerVariable(rhs.value)
+            if isinstance(rhs, Variable)
+            else MarkerLiteral(rhs.value)
+        ),
+    )
+
+
+def _markers_to_ast(markers: MarkerList) -> MarkerNode | None:
+    """Build a public AST from the internal marker list representation."""
+    if not markers:
+        return None
+
+    or_groups = _split_marker_or_groups(markers)
+    or_operands: list[MarkerNode] = []
+    for group in or_groups:
+        if not group:
+            continue
+        and_parts = [_marker_expr_to_node(item) for item in group]
+        if len(and_parts) == 1:
+            or_operands.append(and_parts[0])
+        else:
+            or_operands.append(MarkerAnd(tuple(and_parts)))
+
+    if not or_operands:
+        return None
+    if len(or_operands) == 1:
+        return or_operands[0]
+    return MarkerOr(tuple(or_operands))
+
+
+def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
+    """Serialize a :class:`MarkerNode` tree to a PEP 508 marker string.
+
+    Parenthesize nested groups as needed to preserve explicit ``and``/``or``
+    grouping.
+    """
+    if isinstance(node, MarkerCompare):
+        operands = []
+        for operand in (node.left, node.right):
+            if isinstance(operand, MarkerVariable):
+                operands.append(operand.value)
+            elif isinstance(operand, MarkerLiteral):
+                if "\\" in operand.value:
+                    raise InvalidMarker(
+                        f"literal {operand.value!r} contains a backslash"
+                    )
+                if '"' not in operand.value:
+                    quote = '"'
+                elif "'" not in operand.value:
+                    quote = "'"
+                else:
+                    raise InvalidMarker(
+                        f"literal {operand.value!r} contains both single and "
+                        "double quotes"
+                    )
+                operands.append(f"{quote}{operand.value}{quote}")
+            else:
+                raise InvalidMarker(f"invalid marker operand {operand!r}")
+        return f"{operands[0]} {node.op} {operands[1]}"
+    if isinstance(node, MarkerAnd):
+        if len(node.operands) < 2:
+            raise InvalidMarker("marker conjunction requires at least two operands")
+        inner = " and ".join(
+            _serialize_node(op, _parens=not isinstance(op, MarkerCompare))
+            for op in node.operands
+        )
+    elif isinstance(node, MarkerOr):
+        if len(node.operands) < 2:
+            raise InvalidMarker("marker disjunction requires at least two operands")
+        inner = " or ".join(
+            _serialize_node(op, _parens=isinstance(op, MarkerOr))
+            for op in node.operands
+        )
+    else:
+        raise InvalidMarker(f"invalid marker node {node!r}")
+    return f"({inner})" if _parens else inner
+
+
 class Marker:
     """Represents a parsed dependency marker expression.
 
@@ -652,6 +839,67 @@ class Marker:
         if not isinstance(other, Marker):
             return NotImplemented
         return self._from_markers(_join_markers(self._markers, "or", other._markers))
+
+    def as_ast(self) -> MarkerNode:
+        """Return a structured tree for this marker.
+
+        The tree uses :class:`MarkerCompare`, :class:`MarkerAnd`, and
+        :class:`MarkerOr`. It preserves PEP 508 ``and`` / ``or`` precedence.
+        Parenthesized sub-expressions are nested nodes.
+
+        :returns: The root node.
+
+        """
+        node = _markers_to_ast(self._markers)
+        if node is None:
+            raise InvalidMarker("empty marker expression")
+        return node
+
+    @classmethod
+    def from_ast(cls, node: MarkerNode) -> Marker:
+        """Construct a :class:`Marker` from a :class:`MarkerNode` tree.
+
+        This is the inverse of :meth:`as_ast`.  It lets you build or mutate a
+        marker programmatically using :class:`MarkerCompare`,
+        :class:`MarkerAnd`, and :class:`MarkerOr`, then get a fully functional
+        :class:`Marker` back.
+
+        The node tree is serialized to a PEP 508 string and parsed by the
+        normal constructor, so all validation and normalization (including
+        ``PEP 503`` canonicalization of extra names) are applied automatically.
+        Legacy comparisons that the parser still accepts (such as non-``==``
+        comparisons on ``extra``) are also accepted. An invalid operator, an
+        unrepresentable literal, or an unknown structure raises
+        :exc:`InvalidMarker`.
+
+        :param node: The root of a marker expression tree.
+        :returns: A new :class:`Marker` equivalent to the given tree.
+
+        Example::
+
+            from packaging.markers import (
+                Marker,
+                MarkerAnd,
+                MarkerCompare,
+                MarkerLiteral,
+                MarkerVariable,
+            )
+
+            # python_version >= "3.10" and extra == "docs"
+            node = MarkerAnd(
+                operands=(
+                    MarkerCompare(
+                        MarkerVariable("python_version"), ">=", MarkerLiteral("3.10")
+                    ),
+                    MarkerCompare(
+                        MarkerVariable("extra"), "==", MarkerLiteral("docs")
+                    ),
+                )
+            )
+            m = Marker.from_ast(node)
+            print(m)  # python_version >= "3.10" and extra == "docs"
+        """
+        return cls(_serialize_node(node))
 
     def evaluate(
         self,
