@@ -7,7 +7,7 @@ from __future__ import annotations
 __lazy_modules__ = {f"{__spec__.parent}.tags", f"{__spec__.parent}.version"}
 
 import re
-from typing import NewType, cast
+from typing import NewType, TypeAlias, cast
 
 from .tags import InvalidTag, Tag, UnsortedTagsError, parse_tag
 from .version import InvalidVersion, Version
@@ -30,7 +30,7 @@ def __dir__() -> list[str]:
     return __all__
 
 
-BuildTag = tuple[()] | tuple[int, str]
+BuildTag: TypeAlias = tuple[()] | tuple[int, str]
 """
 A wheel build tag: an empty tuple, or a ``(build number, build tag suffix)`` pair.
 

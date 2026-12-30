@@ -29,6 +29,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     SupportsIndex,
+    TypeAlias,
     TypeVar,
 )
 
@@ -64,7 +65,7 @@ if TYPE_CHECKING:
 __all__ = ["RangeRelation", "VersionRange"]
 
 T = TypeVar("T")
-UnparsedVersion = Version | str
+UnparsedVersion: TypeAlias = Version | str
 UnparsedVersionVar = TypeVar("UnparsedVersionVar", bound=UnparsedVersion)
 
 
@@ -463,8 +464,8 @@ def _bound_version_str(value: BoundaryVersion | Version) -> str:
     return str(value)
 
 
-_PointState = str | tuple[str, str] | None
-_IntervalState = tuple[tuple[_PointState, bool], tuple[_PointState, bool]]
+_PointState: TypeAlias = str | tuple[str, str] | None
+_IntervalState: TypeAlias = tuple[tuple[_PointState, bool], tuple[_PointState, bool]]
 
 
 def _point_state(value: BoundaryVersion | Version | None) -> _PointState:

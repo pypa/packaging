@@ -21,6 +21,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Final,
+    TypeAlias,
     TypeVar,
 )
 
@@ -74,7 +75,7 @@ def _validate_pre(pre: object, /) -> TypeGuard[bool | None]:
 
 
 T = TypeVar("T")
-UnparsedVersion = Version | str
+UnparsedVersion: TypeAlias = Version | str
 UnparsedVersionVar = TypeVar("UnparsedVersionVar", bound=UnparsedVersion)
 
 
