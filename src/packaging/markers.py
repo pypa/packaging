@@ -668,9 +668,8 @@ def _markers_to_ast(markers: MarkerList) -> MarkerNode | None:
 def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
     """Serialize a :class:`MarkerNode` tree to a PEP 508 marker string.
 
-    Parenthesization rule: a :class:`MarkerOr` appearing as a direct operand
-    of :class:`MarkerAnd` is wrapped in parentheses because ``and`` binds more
-    tightly than ``or`` in PEP 508 syntax.
+    Parenthesize nested groups as needed to preserve explicit ``and``/``or``
+    grouping.
     """
     if isinstance(node, MarkerCompare):
         operands = []
