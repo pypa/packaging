@@ -113,8 +113,13 @@ The HTML documentation index can now be found at
 Updating dependencies
 ~~~~~~~~~~~~~~~~~~~~~
 
-Refresh the development lock with ``nox -s locks -- --upgrade``. Use
-``nox -s locks -- --locked`` to check the committed file.
+Refresh the development and build locks with ``nox -s locks -- --upgrade``. Use
+``nox -s locks -- --locked`` to check the committed files.
+
+The build and release jobs use ``pylock.build.toml`` on Linux with Python 3.14.
+The ``build`` plan locks wheels for the ``build`` group and
+``build-system.requires``. The jobs use the installed backend without build
+isolation.
 
 .. _`pytest`: https://pypi.org/project/pytest/
 .. _`nox`: https://pypi.org/project/nox/
