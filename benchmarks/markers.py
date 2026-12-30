@@ -77,6 +77,4 @@ class TimeMarkerSuite:
     @add_attributes(pretty_name="Marker from_ast")
     def time_from_ast(self) -> None:
         for m in self.markers:
-            ast = m.as_ast()
-            if ast is not None:
-                Marker.from_ast(ast)
+            Marker.from_ast(m.as_ast())

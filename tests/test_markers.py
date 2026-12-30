@@ -1093,16 +1093,6 @@ class TestMarkerAsAST:
             MarkerVariable("os_name"), "==", MarkerLiteral("posix")
         )
 
-    def test_as_ast_none_when_markers_empty(self) -> None:
-        marker = Marker.__new__(Marker)
-        marker._markers = []
-        assert marker.as_ast() is None
-
-    def test_as_ast_none_when_only_or_separators(self) -> None:
-        marker = Marker.__new__(Marker)
-        marker._markers = ["or"]
-        assert marker.as_ast() is None
-
     def test_as_ast_skips_empty_or_group(self) -> None:
         marker = Marker.__new__(Marker)
         marker._markers = ["or", *parse_marker('os_name == "posix"')]
@@ -1142,7 +1132,6 @@ class TestMarkerFromAST:
     def test_roundtrip(self, marker_string: str) -> None:
         m = Marker(marker_string)
         node = m.as_ast()
-        assert node is not None
         assert str(Marker.from_ast(node)) == str(m)
 
     @pytest.mark.parametrize(

@@ -823,18 +823,19 @@ class Marker:
             return NotImplemented
         return self._from_markers(_join_markers(self._markers, "or", other._markers))
 
-    def as_ast(self) -> MarkerNode | None:
+    def as_ast(self) -> MarkerNode:
         """Return a structured tree for this marker.
 
         The tree uses :class:`MarkerCompare`, :class:`MarkerAnd`, and
         :class:`MarkerOr`. It preserves PEP 508 ``and`` / ``or`` precedence.
         Parenthesized sub-expressions are nested nodes.
 
-        :returns: The root node, or ``None`` if the internal marker list is empty
-            (a vacuous marker, which :meth:`evaluate` treats as true).
+        :returns: The root node.
 
         """
-        return _markers_to_ast(self._markers)
+        node = _markers_to_ast(self._markers)
+        assert node is not None
+        return node
 
     @classmethod
     def from_ast(cls, node: MarkerNode) -> Marker:
