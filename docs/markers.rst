@@ -143,6 +143,35 @@ to :meth:`Marker.evaluate_prepared` must hold normalized names.
 .. versionadded:: 26.4
 
 
+Evaluating lock file markers
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When evaluating a marker from a lock file, pass ``context="lock_file"``
+to :meth:`Marker.evaluate`. In this context, ``extras`` and
+``dependency_groups`` both default to empty sets. To check for a selected
+extra, use a membership test such as ``"gpu" in extras``. The singular
+``extra`` used in package metadata is a different variable.
+
+For example, a dependency might be needed only when running the test
+suite with GPU support:
+
+.. doctest::
+
+    >>> from packaging.markers import Marker
+    >>> marker = Marker('"gpu" in extras and "test" in dependency_groups')
+    >>> marker.evaluate(context="lock_file")
+    False
+    >>> selected = {"extras": {"gpu"}}
+    >>> marker.evaluate(environment=selected, context="lock_file")
+    False
+    >>> selected["dependency_groups"] = {"test"}
+    >>> marker.evaluate(environment=selected, context="lock_file")
+    True
+
+Pass a set even when selecting a single name. Passing a string such as
+``"gpu"`` for ``extras`` raises :exc:`UndefinedComparison`.
+
+
 Reference
 ---------
 
