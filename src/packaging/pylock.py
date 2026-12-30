@@ -58,7 +58,8 @@ if TYPE_CHECKING:  # pragma: no cover
 
     from typing_extensions import Self
 
-    from .tags import Tag
+    from .tags import Tag, _TagsSelector
+    from .utils import BuildTag
 
 _logger = logging.getLogger(__name__)
 
@@ -479,6 +480,29 @@ class PackageWheel:
         return filename
 
 
+def _select_wheel(
+    wheels: Sequence[PackageWheel], selector: _TagsSelector
+) -> PackageWheel | None:
+    def candidates() -> Iterator[
+        tuple[tuple[PackageWheel, Version, BuildTag, frozenset[Tag]], frozenset[Tag]]
+    ]:
+        for wheel in wheels:
+            _, version, build, tags = parse_wheel_filename(wheel.filename)
+            yield (wheel, version, build, tags), tags
+
+    compatible = selector(candidates())
+    first = next(compatible, None)
+    if first is None:
+        return None
+
+    # The build tag breaks ties only for the same version and compatibility tags.
+    best, version, build, tags = first
+    for wheel, other_version, other_build, other_tags in compatible:
+        if other_build > build and other_version == version and other_tags == tags:
+            best, build = wheel, other_build
+    return best
+
+
 @dict_state_pickle_compat
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Package:
@@ -670,6 +694,9 @@ class Pylock:
         selected for. If unspecified, ``packaging.markers.default_environment()`` and
         ``packaging.tags.sys_tags()`` are used.
 
+        If wheels for the same version have identical compatibility tags,
+        the wheel with the highest build tag is preferred.
+
         The *extras* parameter represents the extras to install.
 
         The *dependency_groups* parameter represents the groups to install. If
@@ -849,13 +876,7 @@ class Pylock:
                 #    :ref:`pylock-packages-wheels-name`; if one is not found then move
                 #    on to :ref:`pylock-packages-sdist` or an error MUST be raised about
                 #    a lack of source for the project.
-                best_wheel = next(
-                    compatible_tags_selector(
-                        (wheel, parse_wheel_filename(wheel.filename)[-1])
-                        for wheel in package.wheels
-                    ),
-                    None,
-                )
+                best_wheel = _select_wheel(package.wheels, compatible_tags_selector)
                 if best_wheel:
                     yield package, best_wheel
                 elif package.sdist is not None:

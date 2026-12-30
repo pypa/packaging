@@ -391,6 +391,43 @@ def test_yield_all_types() -> None:
     assert len(selected) == 5
 
 
+@pytest.mark.parametrize(
+    ("suffixes", "expected"),
+    [
+        (["py3-none-any", "1-py3-none-any"], 1),
+        (["2-py3-none-any", "10-py3-none-any"], 1),
+        (["10a-py3-none-any", "10b-py3-none-any"], 1),
+        (["10b-py3-none-any", "10a-py3-none-any"], 0),
+        (["10-py3-none-any", "cp312-cp312-manylinux_2_17_x86_64"], 1),
+        (["py3-none-any", "10-py2.py3-none-any"], 0),
+    ],
+    ids=[
+        "build-over-no-build",
+        "numeric-build-order",
+        "build-suffix",
+        "highest-build-first",
+        "compatibility-first",
+        "different-tag-sets",
+    ],
+)
+def test_wheel_build_tag_tiebreaker(suffixes: list[str], expected: int) -> None:
+    wheels = [
+        PackageWheel(path=f"foo-1.0-{suffix}.whl", hashes={"sha256": "abc123"})
+        for suffix in suffixes
+    ]
+    package = Package(
+        name=canonicalize_name("foo"), version=Version("1.0"), wheels=wheels
+    )
+    pylock = Pylock(
+        lock_version=Version("1.0"),
+        created_by="some_tool",
+        packages=[package],
+    )
+    pylock.validate()
+
+    assert list(pylock.select(tags=_py312_linux.tags)) == [(package, wheels[expected])]
+
+
 def test_sdist_fallback() -> None:
     pylock = Pylock(
         lock_version=Version("1.0"),
