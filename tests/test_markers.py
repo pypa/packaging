@@ -1123,6 +1123,10 @@ class TestMarkerFromAST:
         [
             'python_version == "2.7"',
             '"2.7" == python_version',
+            '"3.10" < python_version',
+            '"posix" == os_name',
+            '"win32" != sys_platform',
+            'os_name == "python_version"',
             'python_version == "2.7" and os_name == "linux"',
             'python_version == "2.7" or os_name == "linux"',
             'python_version == "2.7" and os_name == "linux" or sys_platform == "win32"',
@@ -1131,6 +1135,8 @@ class TestMarkerFromAST:
                 '(sys_platform == "win32" or sys_platform == "linux")'
             ),
             '"dev" in dependency_groups',
+            'sys_platform in "extras"',
+            '"sys_platform" in extras',
         ],
     )
     def test_roundtrip(self, marker_string: str) -> None:
@@ -1147,6 +1153,30 @@ class TestMarkerFromAST:
                     MarkerVariable("python_version"), "==", MarkerLiteral("2.7")
                 ),
                 'python_version == "2.7"',
+            ),
+            (
+                MarkerCompare(
+                    MarkerLiteral("2.7"), "==", MarkerVariable("python_version")
+                ),
+                '"2.7" == python_version',
+            ),
+            (
+                MarkerCompare(
+                    MarkerLiteral("3.10"), "<", MarkerVariable("python_version")
+                ),
+                '"3.10" < python_version',
+            ),
+            (
+                MarkerCompare(
+                    MarkerVariable("os_name"), "==", MarkerLiteral("python_version")
+                ),
+                'os_name == "python_version"',
+            ),
+            (
+                MarkerCompare(
+                    MarkerLiteral("dev"), "in", MarkerVariable("dependency_groups")
+                ),
+                '"dev" in dependency_groups',
             ),
             (
                 MarkerAnd(
@@ -1238,6 +1268,28 @@ class TestMarkerFromAST:
         m = Marker.from_ast(node)
         assert str(m) == expected_string
         assert m == Marker(expected_string)
+
+    def test_from_ast_preserves_containment_orientation(self) -> None:
+        substring_node = MarkerCompare(
+            MarkerVariable("sys_platform"), "in", MarkerLiteral("extras")
+        )
+        membership_node = MarkerCompare(
+            MarkerLiteral("sys_platform"), "in", MarkerVariable("extras")
+        )
+        substring = Marker.from_ast(substring_node)
+        membership = Marker.from_ast(membership_node)
+        assert str(substring) == 'sys_platform in "extras"'
+        assert str(membership) == '"sys_platform" in extras'
+        assert substring.as_ast() == substring_node
+        assert membership.as_ast() == membership_node
+        assert not substring.evaluate(
+            {"sys_platform": "linux", "extras": {"sys-platform"}},
+            context="lock_file",
+        )
+        assert membership.evaluate(
+            {"sys_platform": "linux", "extras": {"sys-platform"}},
+            context="lock_file",
+        )
 
     def test_extra_normalization(self) -> None:
         m = Marker.from_ast(
