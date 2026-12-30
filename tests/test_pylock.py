@@ -559,6 +559,21 @@ def test_pylock_missing_sdist_filename_preserves_context(
     )
 
 
+@pytest.mark.parametrize(
+    ("kind", "expected_context"),
+    [("sdist", "packages[0].sdist"), ("wheels", "packages[0].wheels[0]")],
+)
+def test_pylock_malformed_url_preserves_context(
+    kind: str, expected_context: str
+) -> None:
+    artifact = {"url": "https://[invalid/", "hashes": {"sha256": "f" * 40}}
+    package = {"name": "example", kind: artifact if kind == "sdist" else [artifact]}
+    data = {"lock-version": "1.0", "created-by": "pip", "packages": [package]}
+    with pytest.raises(PylockValidationError) as exc_info:
+        Pylock.from_dict(data)
+    assert exc_info.value.context == expected_context
+
+
 def test_pylock_invalid_wheel_filename() -> None:
     data = {
         "lock-version": "1.0",
