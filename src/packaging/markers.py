@@ -591,14 +591,14 @@ class MarkerCompare:
 
 @dataclass(frozen=True)
 class MarkerAnd:
-    """The boolean ``and`` of one or more sub-expressions."""
+    """The boolean ``and`` of two or more sub-expressions."""
 
     operands: tuple[MarkerNode, ...]
 
 
 @dataclass(frozen=True)
 class MarkerOr:
-    """The boolean ``or`` of one or more sub-expressions."""
+    """The boolean ``or`` of two or more sub-expressions."""
 
     operands: tuple[MarkerNode, ...]
 
@@ -693,11 +693,15 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
                 raise InvalidMarker(f"invalid marker operand {operand!r}")
         return f"{operands[0]} {node.op} {operands[1]}"
     if isinstance(node, MarkerAnd):
+        if len(node.operands) < 2:
+            raise InvalidMarker("marker conjunction requires at least two operands")
         inner = " and ".join(
             _serialize_node(op, _parens=not isinstance(op, MarkerCompare))
             for op in node.operands
         )
     elif isinstance(node, MarkerOr):
+        if len(node.operands) < 2:
+            raise InvalidMarker("marker disjunction requires at least two operands")
         inner = " or ".join(
             _serialize_node(op, _parens=isinstance(op, MarkerOr))
             for op in node.operands

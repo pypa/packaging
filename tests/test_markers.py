@@ -1396,6 +1396,17 @@ class TestMarkerFromAST:
                 )
             )
 
+    def test_group_with_fewer_than_two_operands_raises(self) -> None:
+        compare = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("posix"))
+        for node in (
+            MarkerAnd(operands=()),
+            MarkerAnd(operands=(compare,)),
+            MarkerOr(operands=()),
+            MarkerOr(operands=(compare,)),
+        ):
+            with pytest.raises(InvalidMarker, match="at least two operands"):
+                Marker.from_ast(node)
+
 
 @pytest.mark.parametrize("format", ["string", "dict", "slots"])
 def test_restoring_state_discards_cached_serialization(format: str) -> None:
