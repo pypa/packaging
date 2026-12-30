@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pickle
 import re
+import sys
 import unittest.mock
 from typing import TYPE_CHECKING, Any
 
@@ -121,21 +122,21 @@ def test_expand_contract_model_only_does_inner_lookup_once() -> None:
     }
     resolver = DependencyGroupResolver(groups)
 
-    real_inner_resolve = resolver._resolve
+    real_resolve_group = resolver._resolve_group
     with unittest.mock.patch(
-        "packaging.dependency_groups.DependencyGroupResolver._resolve",
-        side_effect=real_inner_resolve,
+        "packaging.dependency_groups.DependencyGroupResolver._resolve_group",
+        side_effect=real_resolve_group,
     ) as spy:
         resolved = resolver.resolve("root")
         assert len(resolved) == 4
         assert all(item.name == "attrs" for item in resolved)
 
-        # each of the `mid` nodes will call resolution with `contract`, but only the
-        # first of those evaluations should call for resolution of `leaf` -- after that,
-        # `contract` will be in the cache and `leaf` will not need to be resolved
+        # each of the `mid` nodes includes `contract`, but `contract` and `leaf`
+        # should only be flattened once -- after that, they are in the cache
         spy.assert_any_call("leaf")
-        leaf_calls = [c for c in spy.mock_calls if c.args[0] == "leaf"]
-        assert len(leaf_calls) == 1
+        for group in ("leaf", "contract"):
+            calls = [c for c in spy.mock_calls if c.args[0] == group]
+            assert len(calls) == 1
 
 
 def test_no_double_parse() -> None:
@@ -296,6 +297,42 @@ def test_cyclic_include_many_steps() -> None:
         excinfo,
         CyclicDependencyGroup,
         match="Cyclic dependency group include while resolving group0: ",
+    )
+
+
+def test_long_include_chain() -> None:
+    # Longer than the interpreter's recursion limit
+    depth = sys.getrecursionlimit() + 100
+    groups: GroupsTable = {
+        f"group{i}": [f"pkg{i}", {"include-group": f"group{i + 1}"}]
+        for i in range(depth)
+    }
+    groups[f"group{depth}"] = ["last"]
+
+    resolved = resolve_dependency_groups(groups, "group0")
+
+    assert resolved == (*(f"pkg{i}" for i in range(depth)), "last")
+
+
+def test_cyclic_include_long_chain() -> None:
+    # Longer than the interpreter's recursion limit
+    depth = sys.getrecursionlimit() + 100
+    groups: GroupsTable = {
+        f"group{i}": [{"include-group": f"group{i + 1}"}] for i in range(depth)
+    }
+    groups[f"group{depth}"] = [{"include-group": "group0"}]
+    with pytest.raises(
+        ExceptionGroup, match=r"\[dependency-groups\] data for 'group0' was malformed"
+    ) as excinfo:
+        resolve_dependency_groups(groups, "group0")
+
+    assert _group_contains(
+        excinfo,
+        CyclicDependencyGroup,
+        match=(
+            "Cyclic dependency group include while resolving group0: "
+            f"group0 -> group{depth}, group{depth} -> group0"
+        ),
     )
 
 
