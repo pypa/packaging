@@ -277,6 +277,9 @@ _LOCAL_PATTERN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", re.IGNORECASE | re.
 _SIMPLE_VERSION_INDICATORS = frozenset(".0123456789")
 
 
+# The validators below also accept bool, because it is a subclass of int.
+# Checking it would slow down every call to guard against unreasonable input.
+# See #1499.
 def _validate_epoch(value: object, /) -> int:
     epoch = value or 0
     if isinstance(epoch, int) and epoch >= 0:
