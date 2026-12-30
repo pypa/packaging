@@ -446,11 +446,14 @@ def cpython_tags(
     :param Iterable platforms: Iterable of compatible platforms. Defaults to the
                                platforms compatible with the current system.
     :param bool warn: Whether warnings should be logged. Defaults to ``False``.
+    :raises ValueError: If ``python_version`` is an empty sequence.
 
     .. versionadded:: 20.0
     """
-    if not python_version:
+    if python_version is None:
         python_version = sys.version_info[:2]
+    elif not python_version:
+        raise ValueError("python_version must contain at least one item")
 
     interpreter = f"cp{_version_nodot(python_version[:2])}"
 
@@ -643,11 +646,14 @@ def compatible_tags(
                             ``"cp38"``. Defaults to the current interpreter.
     :param Iterable platforms: Iterable of compatible platforms. Defaults to the
                                platforms compatible with the current system.
+    :raises ValueError: If ``python_version`` is an empty sequence.
 
     .. versionadded:: 20.0
     """
-    if not python_version:
+    if python_version is None:
         python_version = sys.version_info[:2]
+    elif not python_version:
+        raise ValueError("python_version must contain at least one item")
     platforms = list(platform_tags() if platforms is None else platforms)
     for version in _py_interpreter_range(python_version):
         for platform_ in platforms:

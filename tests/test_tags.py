@@ -1748,6 +1748,10 @@ class TestCPythonTags:
         result = list(tags.cpython_tags((3,), platforms=["plat"]))
         assert result == [tags.Tag("cp3", "none", "plat")]
 
+    def test_empty_python_version(self) -> None:
+        with pytest.raises(ValueError, match="must contain at least one item"):
+            list(tags.cpython_tags((), ["abi"], ["plat"]))
+
     @pytest.mark.parametrize("abis", [[], ["abi3"], ["none"]])
     def test_skip_redundant_abis(self, abis: list[str]) -> None:
         results = list(tags.cpython_tags((3, 0), abis=abis, platforms=["any"]))
@@ -2064,6 +2068,10 @@ class TestCompatibleTags:
             tags.Tag("cp33", "none", "any"),
             tags.Tag("py3", "none", "any"),
         ]
+
+    def test_empty_python_version(self) -> None:
+        with pytest.raises(ValueError, match="must contain at least one item"):
+            list(tags.compatible_tags((), platforms=["plat"]))
 
     def test_default_python_version(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(sys, "version_info", (3, 1))
