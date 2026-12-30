@@ -394,6 +394,10 @@ class PackageArchive:
     hashes: Mapping[str, str]
     subdirectory: str | None = None
 
+    def __post_init__(self) -> None:
+        if isinstance(self.hashes, Mapping):
+            object.__setattr__(self, "hashes", dict(self.hashes))
+
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
         package_archive = cls(
@@ -419,6 +423,10 @@ class PackageSdist:
     path: str | None = None
     size: int | None = None
     hashes: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        if isinstance(self.hashes, Mapping):
+            object.__setattr__(self, "hashes", dict(self.hashes))
 
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -456,6 +464,10 @@ class PackageWheel:
     path: str | None = None
     size: int | None = None
     hashes: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        if isinstance(self.hashes, Mapping):
+            object.__setattr__(self, "hashes", dict(self.hashes))
 
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
