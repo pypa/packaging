@@ -442,9 +442,15 @@ class Specifier(BaseSpecifier):
         ):
             return self
 
-        return self.__class__(
+        result = self.__class__(
             f"{new_operator}{new_version}", prereleases=new_prereleases
         )
+        # A leading "=" in the version could turn "<" into "<=".
+        if result.operator != new_operator.strip():
+            raise InvalidSpecifier(
+                f"Invalid operator {new_operator!r} or version {new_version!r}"
+            )
+        return result
 
     def _get_spec_version(self) -> Version | None:
         """Parse and cache the spec version, without any ``.*`` suffix.
