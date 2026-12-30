@@ -1086,12 +1086,12 @@ class TestMarkerAsAST:
 
     def test_as_ast_distinguishes_variables_and_literals(self) -> None:
         substring = Marker('sys_platform in "extras"')
-        membership = Marker('"sys_platform" in extras')
+        membership = Marker('"sys-platform" in extras')
         assert substring.as_ast() == MarkerCompare(
             MarkerVariable("sys_platform"), "in", MarkerLiteral("extras")
         )
         assert membership.as_ast() == MarkerCompare(
-            MarkerLiteral("sys_platform"), "in", MarkerVariable("extras")
+            MarkerLiteral("sys-platform"), "in", MarkerVariable("extras")
         )
         assert substring.as_ast() != membership.as_ast()
 
@@ -1278,12 +1278,12 @@ class TestMarkerFromAST:
             MarkerVariable("sys_platform"), "in", MarkerLiteral("extras")
         )
         membership_node = MarkerCompare(
-            MarkerLiteral("sys_platform"), "in", MarkerVariable("extras")
+            MarkerLiteral("sys-platform"), "in", MarkerVariable("extras")
         )
         substring = Marker.from_ast(substring_node)
         membership = Marker.from_ast(membership_node)
         assert str(substring) == 'sys_platform in "extras"'
-        assert str(membership) == '"sys_platform" in extras'
+        assert str(membership) == '"sys-platform" in extras'
         assert substring.as_ast() == substring_node
         assert membership.as_ast() == membership_node
         assert not substring.evaluate(
@@ -1352,16 +1352,19 @@ class TestMarkerFromAST:
             assert m.evaluate({"os_name": value})
             assert not m.evaluate({"os_name": "other"})
 
-    @pytest.mark.parametrize(
-        "value",
-        ["a\\b", "\\", "a\nb", "a\tb", "\x00", "é", "😀"],
-    )
-    def test_literal_escapes(self, value: str) -> None:
+    @pytest.mark.parametrize("value", ["é", "😀", "a\tb"])
+    def test_literal_printable_characters(self, value: str) -> None:
         node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral(value))
         m = Marker.from_ast(node)
         assert m.as_ast() == node
         assert m.evaluate({"os_name": value})
         assert not m.evaluate({"os_name": "other"})
+
+    @pytest.mark.parametrize("value", ["a\\b", "\\", "a\nb", "\x00"])
+    def test_unrepresentable_literal_raises(self, value: str) -> None:
+        node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral(value))
+        with pytest.raises(InvalidMarker):
+            Marker.from_ast(node)
 
     def test_literal_with_both_quotes_raises(self) -> None:
         node = MarkerCompare(MarkerVariable("os_name"), "==", MarkerLiteral("a\"b'c"))

@@ -251,12 +251,7 @@ def _normalize_extra_values(results: MarkerList) -> MarkerList:
     Normalize extra values.
     """
 
-    return [
-        _normalize_extra_values(item)
-        if isinstance(item, list)
-        else _normalize_extras(item)
-        for item in results
-    ]
+    return [_normalize_extras(r) for r in results]
 
 
 _GROUP_TYPES: Final = (list, tuple)
@@ -571,7 +566,7 @@ class MarkerLiteral:
     value: str
 
 
-MarkerOperand: TypeAlias = Union[MarkerVariable, MarkerLiteral]
+MarkerOperand: TypeAlias = MarkerVariable | MarkerLiteral
 """One side of a :class:`MarkerCompare`: a variable or a string literal."""
 
 
@@ -616,7 +611,7 @@ def _split_marker_or_groups(markers: MarkerList) -> list[list[MarkerList | Marke
         elif item == "and":
             continue
         else:
-            groups[-1].append(cast("MarkerList | MarkerItem", item))
+            groups[-1].append(item)
     return groups
 
 
@@ -677,6 +672,10 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
             if isinstance(operand, MarkerVariable):
                 operands.append(operand.value)
             elif isinstance(operand, MarkerLiteral):
+                if "\\" in operand.value:
+                    raise InvalidMarker(
+                        f"literal {operand.value!r} contains a backslash"
+                    )
                 if '"' not in operand.value:
                     quote = '"'
                 elif "'" not in operand.value:
@@ -686,8 +685,7 @@ def _serialize_node(node: MarkerNode, *, _parens: bool = False) -> str:
                         f"literal {operand.value!r} contains both single and "
                         "double quotes"
                     )
-                escaped = operand.value.encode("unicode_escape").decode("ascii")
-                operands.append(f"{quote}{escaped}{quote}")
+                operands.append(f"{quote}{operand.value}{quote}")
             else:
                 raise InvalidMarker(f"invalid marker operand {operand!r}")
         return f"{operands[0]} {node.op} {operands[1]}"
