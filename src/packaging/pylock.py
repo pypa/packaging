@@ -9,6 +9,7 @@ from __future__ import annotations
 __lazy_modules__ = {
     "collections.abc",
     "datetime",
+    "operator",
     "urllib.parse",
     f"{__spec__.parent}.markers",
     f"{__spec__.parent}.specifiers",
@@ -23,6 +24,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from operator import itemgetter
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -849,15 +851,23 @@ class Pylock:
                 #    :ref:`pylock-packages-wheels-name`; if one is not found then move
                 #    on to :ref:`pylock-packages-sdist` or an error MUST be raised about
                 #    a lack of source for the project.
-                best_wheel = next(
+                # The build tag breaks ties in tag rank, like pip.
+                parsed_wheels = (
+                    (wheel, *parse_wheel_filename(wheel.filename)[2:])
+                    for wheel in package.wheels
+                )
+                best = next(
                     compatible_tags_selector(
-                        (wheel, parse_wheel_filename(wheel.filename)[-1])
-                        for wheel in package.wheels
+                        (
+                            ((wheel, build), wheel_tags)
+                            for wheel, build, wheel_tags in parsed_wheels
+                        ),
+                        tiebreaker=itemgetter(1),
                     ),
                     None,
                 )
-                if best_wheel:
-                    yield package, best_wheel
+                if best:
+                    yield package, best[0]
                 elif package.sdist is not None:
                     yield package, package.sdist
                 else:
