@@ -436,12 +436,12 @@ def _struct_admits(
     return matches_bounds_only(bounds, parsed)
 
 
-def _version_key(version: Version) -> tuple[Any, ...]:
-    return version._key
+def _version_key(version: Version | str) -> tuple[Any, ...]:
+    return (version if isinstance(version, Version) else Version(version))._key
 
 
 def _interval_slice(
-    versions: Sequence[Version], lower: LowerBound, upper: UpperBound
+    versions: Sequence[Version | str], lower: LowerBound, upper: UpperBound
 ) -> tuple[int, int]:
     """Return slice indices for an interval in an ascending version list."""
     start, stop = 0, len(versions)
@@ -2001,6 +2001,48 @@ class VersionRange:
 
         if not found_final:
             yield from all_nonfinal
+
+    def slices(self, versions: Sequence[Version | str]) -> list[tuple[int, int]]:
+        """Locate matching runs in an ascending sequence of PEP 440 versions.
+
+        Each ``(start, stop)`` pair selects a nonempty slice. Together the
+        slices contain the same items as ``filter(versions, prereleases=True)``
+        in input order. Sort strings by :class:`~packaging.version.Version`.
+        The sequence is assumed sorted and is not copied or checked.
+
+        Each interval takes two binary searches at most. For ``===`` literals,
+        spellings with equal version precedence are inspected individually.
+
+        >>> versions = ["1", "1.5", "2", "2.1rc1", "2.5", "3"]
+        >>> SpecifierSet(">=1.5,!=2,<3").to_range().slices(versions)
+        [(1, 2), (3, 5)]
+
+        .. versionadded:: 26.5
+        """
+        # A shared endpoint joins two runs when no listed release lies in the gap.
+        boundaries: set[int] = set()
+        for lower, upper in self._bounds:
+            start, stop = _interval_slice(versions, lower, upper)
+            if start < stop:
+                boundaries.symmetric_difference_update((start, stop))
+
+        # '1' and '1.0' sort together, but may have different literal matches.
+        literals = self._admit | self._reject
+        parsed_literals = {coerce_version(literal) for literal in literals}
+        for parsed in parsed_literals:
+            if parsed is None:
+                continue
+            inside = matches_bounds_only(self._search_bounds, parsed)
+            overrides = self._reject if inside else self._admit
+            start, stop = _interval_slice(
+                versions, LowerBound(parsed, True), UpperBound(parsed, True)
+            )
+            for index in range(start, stop):
+                if str(versions[index]).lower() in overrides:
+                    boundaries.symmetric_difference_update((index, index + 1))
+
+        ordered = iter(sorted(boundaries))
+        return list(zip(ordered, ordered, strict=True))
 
     def snap_bounds(self, versions: Iterable[Version | str]) -> VersionRange:
         """Narrow finite bounds using the supplied versions.
