@@ -952,7 +952,14 @@ class SpecifierSet(BaseSpecifier):
     def _canonical_specs(self) -> tuple[Specifier, ...]:
         """Deduplicate, sort, and cache specs for order-sensitive operations."""
         if not self._canonicalized:
-            self._specs = tuple(dict.fromkeys(sorted(self._specs, key=str)))
+            # Sort by the canonical form so that equal specifiers spelled
+            # differently end up in the same position, then by the string so
+            # that the spelling kept by deduplication does not depend on order.
+            self._specs = tuple(
+                dict.fromkeys(
+                    sorted(self._specs, key=lambda s: (s._canonical_spec, str(s)))
+                )
+            )
             self._canonicalized = True
         return self._specs
 
