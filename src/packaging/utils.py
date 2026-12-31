@@ -78,7 +78,7 @@ _normalized_regex = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.ASCII)
 _build_tag_regex = re.compile(r"(\d+)(.*)\Z", re.ASCII)
 # PEP 427: Valid characters for an escaped project name in a wheel filename.
 # Requires at least one character so an empty project name is rejected.
-_wheel_name_regex = re.compile(r"^[\w._]+\Z", re.UNICODE)
+_wheel_name_regex = re.compile(r"^[a-z0-9._]+\Z", re.IGNORECASE | re.ASCII)
 
 
 def canonicalize_name(name: str, *, validate: bool = False) -> NormalizedName:
@@ -253,6 +253,10 @@ def parse_wheel_filename(
        Raises :class:`InvalidWheelFilename` when an interpreter component is
        not an identifier, a tag set component is empty, or the project name is
        empty.
+
+    .. versionchanged:: 26.5
+       Raises :class:`InvalidWheelFilename` when the project name contains
+       non-ASCII characters.
     """
     if not filename.endswith(".whl"):
         raise InvalidWheelFilename(
@@ -316,8 +320,8 @@ def parse_sdist_filename(filename: str) -> tuple[NormalizedName, Version]:
     :raises InvalidSdistFilename: If the filename does not end
         with an sdist extension (``.zip`` or ``.tar.gz``), if it does not
         contain a dash separating the name and the version of the distribution,
-        if the project name is empty, or if the version portion is not a valid
-        version.
+        if the project name is empty or has non-ASCII characters, or if the
+        version portion is not a valid version.
 
     >>> from packaging.utils import parse_sdist_filename
     >>> from packaging.version import Version
@@ -337,6 +341,10 @@ def parse_sdist_filename(filename: str) -> tuple[NormalizedName, Version]:
 
     .. versionchanged:: 26.3
        Raises :class:`InvalidSdistFilename` on an empty project name.
+
+    .. versionchanged:: 26.5
+       Raises :class:`InvalidSdistFilename` when the project name has
+       non-ASCII characters.
 
     .. _Source distribution format: https://packaging.python.org/specifications/source-distribution-format/#source-distribution-file-name
     """
@@ -358,6 +366,10 @@ def parse_sdist_filename(filename: str) -> tuple[NormalizedName, Version]:
     if not name_part:
         raise InvalidSdistFilename(
             f"Invalid sdist filename (empty project name): {filename!r}"
+        )
+    if not name_part.isascii():
+        raise InvalidSdistFilename(
+            f"Invalid sdist filename (non-ASCII project name): {filename!r}"
         )
 
     name = canonicalize_name(name_part)
