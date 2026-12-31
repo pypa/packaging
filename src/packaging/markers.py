@@ -10,6 +10,7 @@ __lazy_modules__ = {
     f"{__spec__.parent}._tokenizer",
     f"{__spec__.parent}.specifiers",
     f"{__spec__.parent}.utils",
+    f"{__spec__.parent}.version",
 }
 
 import functools
@@ -17,6 +18,7 @@ import operator
 import os
 import platform
 import sys
+import warnings
 from collections.abc import Callable
 from collections.abc import Set as AbstractSet
 from typing import TYPE_CHECKING, Final, Literal, TypedDict, cast
@@ -26,6 +28,7 @@ from ._parser import parse_marker as _parse_marker
 from ._tokenizer import ParserSyntaxError
 from .specifiers import InvalidSpecifier, Specifier
 from .utils import canonicalize_name
+from .version import InvalidVersion, Version
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -304,21 +307,49 @@ def _eval_extra_set(extras: AbstractSet[str], op: Op, literal: str) -> bool:
     raise UndefinedComparison(f"Undefined {op!r} on {extras!r} and {literal!r}.")
 
 
-def _eval_op(lhs: str, op: Op, rhs: str | AbstractSet[str], *, key: str) -> bool:
+# How _eval_op reached its result for a version marker. ``None`` means a plain
+# PEP 440 comparison (or a marker that is not compared as a version).
+# "specifier": the operator and right-hand side are not a valid PEP 440
+# specifier, so the comparison used ``_operators`` on the raw strings.
+# "version": the left-hand side is not a valid PEP 440 version, so the
+# specifier did not match it.
+_Fallback = Literal["specifier", "version"] | None
+
+
+def _eval_op(
+    lhs: str, op: Op, rhs: str | AbstractSet[str], *, key: str
+) -> tuple[bool, _Fallback]:
     op_str = op.serialize()
+    fallback: _Fallback = None
     if key in MARKERS_REQUIRING_VERSION:
         try:
             spec = Specifier(f"{op_str}{rhs}")
         except InvalidSpecifier:
-            pass
+            fallback = "specifier"
         else:
-            return spec.contains(lhs, prereleases=True)
+            # ``===`` compares raw strings. Every other operator needs a
+            # version on the left and never matches one that does not parse.
+            if op_str == "===":
+                return spec.contains(lhs, prereleases=True), None
+            try:
+                version = Version(lhs)
+            except InvalidVersion:
+                return False, "version"
+            return spec.contains(version, prereleases=True), None
 
     oper: Operator | None = _operators.get(op_str)
     if oper is None:
         raise UndefinedComparison(f"Undefined {op!r} on {lhs!r} and {rhs!r}.")
 
-    return oper(lhs, rhs)
+    return oper(lhs, rhs), fallback
+
+
+def _is_version(value: str) -> bool:
+    try:
+        Version(value)
+    except InvalidVersion:
+        return False
+    return True
 
 
 def _normalize(
@@ -350,6 +381,68 @@ def _lookup_environment(
         raise UndefinedEnvironmentName(key) from None
 
 
+# Version markers whose literals are checked. ``platform_release`` is left out
+# because its values are often not PEP 440 versions, and string comparison is
+# the expected result there.
+_WARN_VERSION_MARKERS = frozenset(
+    {"implementation_version", "python_full_version", "python_version"}
+)
+_ASCII_DIGITS = frozenset("0123456789")
+# Operators whose specifier fallback goes to ``_operators``. ``in`` and
+# ``not in`` are string operators, and ``~=`` raises instead of falling back.
+_SPECIFIER_FALLBACK_OPS = frozenset({"<", "<=", "==", "!=", ">=", ">"})
+_SPECIFIER_FALLBACK_RESULT = {
+    "<": "so the comparison is always False",
+    ">": "so the comparison is always False",
+    "<=": "falling back to string equality",
+    "==": "falling back to string equality",
+    ">=": "falling back to string equality",
+    "!=": "falling back to string inequality",
+}
+
+
+def _version_literal_problem(
+    key: str, op: Op, literal: str, fallback: _Fallback, *, literal_on_left: bool
+) -> str | None:
+    """Describe a version marker literal that made _eval_op leave PEP 440.
+
+    ``fallback`` is what :func:`_eval_op` reported. Returns ``None`` when the
+    comparison followed PEP 440, or when the fallback came from the environment
+    value rather than the literal written in the marker.
+    """
+    if (
+        fallback is None
+        or key not in _WARN_VERSION_MARKERS
+        or _ASCII_DIGITS.isdisjoint(literal)
+    ):
+        return None
+    op_str = op.serialize()
+    written = (
+        f"{literal!r} {op_str} {key}"
+        if literal_on_left
+        else f"{key} {op_str} {literal!r}"
+    )
+    if literal_on_left:
+        # The literal is the version checked against the specifier.
+        if fallback != "version":
+            return None
+        return (
+            f"marker {written} uses {literal!r}, which is not a valid PEP 440 "
+            "version, so the comparison is always False"
+        )
+    # The literal is part of the specifier.
+    if fallback != "specifier" or op_str not in _SPECIFIER_FALLBACK_OPS:
+        return None
+    if _is_version(literal):
+        reason = f"which {op_str!r} does not accept in a PEP 440 specifier"
+    else:
+        reason = "which is not a valid PEP 440 version"
+    return (
+        f"marker {written} uses {literal!r}, {reason}, "
+        f"{_SPECIFIER_FALLBACK_RESULT[op_str]}"
+    )
+
+
 def _prepare_extra(extra: str | AbstractSet[str] | None) -> str | AbstractSet[str]:
     """Canonicalize an ``extra`` environment value.
 
@@ -366,13 +459,15 @@ def _prepare_extra(extra: str | AbstractSet[str] | None) -> str | AbstractSet[st
 
 
 def _evaluate_markers(
-    markers: MarkerList, environment: Mapping[str, str | AbstractSet[str]]
+    markers: MarkerList,
+    environment: Mapping[str, str | AbstractSet[str]],
+    problems: list[str],
 ) -> bool:
     groups: list[list[bool]] = [[]]
 
     for marker in markers:
         if isinstance(marker, list):
-            groups[-1].append(_evaluate_markers(marker, environment))
+            groups[-1].append(_evaluate_markers(marker, environment, problems))
         elif isinstance(marker, tuple):
             lhs, op, rhs = marker
 
@@ -381,10 +476,12 @@ def _evaluate_markers(
                 environment_key = lhs.value
                 lhs_value = _lookup_environment(environment, environment_key)
                 rhs_value = rhs.value
+                literal, literal_on_left = rhs.value, False
             else:
                 lhs_value = lhs.value
                 environment_key = rhs.value
                 rhs_value = _lookup_environment(environment, environment_key)
+                literal, literal_on_left = lhs.value, True
                 if environment_key == "extra" and isinstance(rhs_value, AbstractSet):
                     groups[-1].append(_eval_extra_set(rhs_value, op, lhs.value))
                     continue
@@ -405,7 +502,13 @@ def _evaluate_markers(
                     f"side of {op.serialize()!r}."
                 )
             lhs_value, rhs_value = _normalize(lhs_value, rhs_value, key=environment_key)
-            groups[-1].append(_eval_op(lhs_value, op, rhs_value, key=environment_key))
+            result, fallback = _eval_op(lhs_value, op, rhs_value, key=environment_key)
+            problem = _version_literal_problem(
+                environment_key, op, literal, fallback, literal_on_left=literal_on_left
+            )
+            if problem is not None:
+                problems.append(problem)
+            groups[-1].append(result)
         elif marker == "or":
             groups.append([])
         elif marker == "and":
@@ -707,9 +810,7 @@ class Marker:
                     current_environment["extra"]
                 )
 
-        return _evaluate_markers(
-            self._markers, _repair_python_full_version(current_environment)
-        )
+        return self._evaluate_and_warn(_repair_python_full_version(current_environment))
 
     def evaluate_prepared(
         self, environment: Mapping[str, str | AbstractSet[str]]
@@ -742,7 +843,19 @@ class Marker:
 
         .. versionadded:: 26.4
         """
-        return _evaluate_markers(self._markers, environment)
+        return self._evaluate_and_warn(environment)
+
+    def _evaluate_and_warn(
+        self, environment: Mapping[str, str | AbstractSet[str]]
+    ) -> bool:
+        problems: list[str] = []
+        result = _evaluate_markers(self._markers, environment, problems)
+        for problem in problems:
+            # Warn here rather than during evaluation so the warning points at
+            # the caller of evaluate() or evaluate_prepared() no matter how
+            # deeply the marker nests.
+            warnings.warn(problem, stacklevel=3)
+        return result
 
 
 def _pep440_python_full_version(python_full_version: str) -> str:

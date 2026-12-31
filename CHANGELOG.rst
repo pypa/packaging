@@ -18,6 +18,14 @@ Behavior adaptations:
   through 25. Apple renumbered iOS from 18 to 26, so those versions never
   existed. (:pull:`1611`)
 
+Fixes for requirements and markers:
+
+* Warn when a ``python_version``, ``python_full_version``, or
+  ``implementation_version`` marker is not compared as a PEP 440 version
+  because of the version written in the marker (for example ``"3.9."``).
+  On the right of the operator, the comparison falls back to the string
+  operators. On the left, it is always false. (:issue:`633`)
+
 26.4 - 2026-11-23
 ~~~~~~~~~~~~~~~~~
 
