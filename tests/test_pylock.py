@@ -133,6 +133,61 @@ def test_pylock_bool_rejected_for_int() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("package", "context"),
+    [
+        (
+            {
+                "name": "example",
+                "wheels": [
+                    {
+                        "name": "example-1.0-py3-none-any.whl",
+                        "path": "./example-1.0-py3-none-any.whl",
+                        "hashes": {"sha256": "f" * 40},
+                        "size": -1,
+                    }
+                ],
+            },
+            "packages[0].wheels[0].size",
+        ),
+        (
+            {
+                "name": "example",
+                "sdist": {
+                    "name": "example-1.0.tar.gz",
+                    "path": "./example-1.0.tar.gz",
+                    "hashes": {"sha256": "f" * 40},
+                    "size": -1,
+                },
+            },
+            "packages[0].sdist.size",
+        ),
+        (
+            {
+                "name": "example",
+                "archive": {
+                    "path": "./example.tar.gz",
+                    "hashes": {"sha256": "f" * 40},
+                    "size": -1,
+                },
+            },
+            "packages[0].archive.size",
+        ),
+    ],
+)
+def test_pylock_negative_size_rejected(
+    package: dict[str, Any], context: str
+) -> None:
+    data = {
+        "lock-version": "1.0",
+        "created-by": "pip",
+        "packages": [package],
+    }
+    with pytest.raises(PylockValidationError) as exc_info:
+        Pylock.from_dict(data)
+    assert str(exc_info.value) == f"Size must be non-negative in '{context}'"
+
+
 def test_pylock_missing_version() -> None:
     data = {
         "created-by": "pip",
