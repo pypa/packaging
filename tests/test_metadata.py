@@ -994,6 +994,35 @@ class TestMetadata:
         meta = metadata.Metadata.from_raw({}, validate=False)
         assert getattr(meta, field_name) is None
 
+    @pytest.mark.parametrize("validate", [False, True])
+    @pytest.mark.parametrize("metadata_version", ["2.4", "2.6"])
+    def test_license_expression_takes_precedence(
+        self, validate: bool, metadata_version: str
+    ) -> None:
+        message = (
+            f"Metadata-Version: {metadata_version}\nName: demo\nVersion: 1.0\n"
+            "License: legacy text\nLicense-Expression: mit\n\n"
+        )
+        raw, unparsed = metadata.parse_email(message)
+        assert not unparsed
+        for meta in (
+            metadata.Metadata.from_raw(raw, validate=validate),
+            metadata.Metadata.from_email(message, validate=validate),
+        ):
+            assert meta.license is None
+            assert meta.license_expression == "MIT"
+        assert raw["license"] == "legacy text"
+        assert raw["license_expression"] == "mit"
+
+    def test_license_conflict_rejects_invalid_spdx(self) -> None:
+        with pytest.raises(ExceptionGroup) as exc:
+            metadata.Metadata.from_email(
+                "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
+                "License: legacy\nLicense-Expression: BadSpdxId\n\n"
+            )
+        errors = _invalid_metadata_exceptions(exc.value.exceptions)
+        assert [error.field for error in errors] == ["license-expression"]
+
     @pytest.mark.parametrize(
         ("license_expression", "expected"),
         [
