@@ -95,3 +95,12 @@ def test_get_musl_version(
     else:
         expected_calls = []
     assert run_recorder.calls == expected_calls
+
+
+def test_get_musl_version_loader_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    def mock_run(*args: object, **kwargs: object) -> Proc:
+        raise PermissionError
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    assert _get_musl_version(str(BIN_MUSL_X86_64)) is None
