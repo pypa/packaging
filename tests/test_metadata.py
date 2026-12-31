@@ -1348,7 +1348,8 @@ class TestMetadataWriting:
 
         assert core_metadata.get_payload() == "some readme 👋\n"
 
-    def test_modern_license(self) -> None:
+    @pytest.mark.parametrize("legacy_license", [False, True])
+    def test_modern_license(self, legacy_license: bool) -> None:
         meta = metadata.Metadata.from_raw(
             {
                 "metadata_version": "2.4",
@@ -1356,6 +1357,7 @@ class TestMetadataWriting:
                 "version": "3.2.1",
                 "license_expression": "MIT",
                 "license_files": ["LICENSE.txt", "LICENSE"],
+                **({"license": "legacy license text"} if legacy_license else {}),
             }
         )
 
