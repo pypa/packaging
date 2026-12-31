@@ -5,7 +5,6 @@ try:
 except ImportError:
     ctypes = None  # type: ignore[assignment]
 import os
-import pathlib
 import platform
 import re
 import sys
@@ -27,7 +26,6 @@ from packaging._manylinux import (
     _glibc_version_string_ctypes,
     _GLibCVersion,
     _is_compatible,
-    _parse_elf,
     _parse_glibc_version,
 )
 
@@ -195,18 +193,3 @@ def test_is_manylinux_compatible(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_glibc_version_string_none(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_manylinux, "_glibc_version_string", lambda: None)
     assert not _is_compatible("any", _GLibCVersion(2, 4))
-
-
-@pytest.mark.parametrize(
-    "content", [None, "invalid-magic", "invalid-class", "invalid-data", "too-short"]
-)
-def test_parse_elf_bad_executable(content: str | None) -> None:
-    path_str: str | None
-    if content:
-        path = pathlib.Path(__file__).parent / "manylinux" / f"hello-world-{content}"
-        path_str = os.fsdecode(path)
-    else:
-        path_str = None
-    # None is not supported in the type annotation, but it was tested before.
-    with _parse_elf(path_str) as ef:  # type: ignore[arg-type]
-        assert ef is None

@@ -71,6 +71,18 @@ as the default to handle the case where no wheel matches. Continuing through
 the supported tags after finding a match can replace a preferred wheel with a
 less preferred one.
 
+LoongArch64 Linux
+-----------------
+
+On LoongArch64 Linux, :func:`sys_tags` includes ``manylinux`` or ``musllinux``
+platform tags only if the Python executable is a 64-bit, little-endian
+LoongArch ELF file that uses object ABI version 1 and the double-float ABI,
+and the runtime reports support for the Loongson SIMD Extension (LSX).
+If either requirement is unmet, the only LoongArch64 platform tag is
+``linux_loongarch64``.
+
+.. versionchanged:: 26.5
+
 Reference
 ---------
 
