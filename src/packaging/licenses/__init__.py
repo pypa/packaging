@@ -147,6 +147,11 @@ def canonicalize_license_expression(
     if not raw_license_expression:
         message = f"Invalid license expression: {raw_license_expression!r}"
         raise InvalidLicenseExpression(message)
+    # SPDX identifiers, operators and separators are all ASCII. Checking before
+    # lowercasing also stops the Kelvin sign from turning into an ASCII "k".
+    if not raw_license_expression.isascii():
+        message = f"Invalid license expression (non-ASCII): {raw_license_expression!r}"
+        raise InvalidLicenseExpression(message)
 
     # Pad any parentheses so tokenization can be achieved by merely splitting on
     # whitespace.
@@ -161,9 +166,6 @@ def canonicalize_license_expression(
         normalized = ref.lower()
         tokens.append(normalized)
         if normalized.startswith("licenseref-"):
-            if not ref.isascii():
-                message = f"Invalid licenseref (non-ASCII): {ref!r}"
-                raise InvalidLicenseExpression(message)
             license_refs.setdefault(
                 normalized, licenseref_prefix + ref[len(licenseref_prefix) :]
             )
