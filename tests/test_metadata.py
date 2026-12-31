@@ -81,6 +81,10 @@ class TestRawMetadata:
             (" A, B", ["A", "B"]),
             ("A,B ", ["A", "B"]),
             ("A B", ["A B"]),
+            ("", []),
+            (" ", []),
+            ("A,,B,", ["A", "B"]),
+            (", ", []),
         ],
     )
     def test_keywords(self, given: str, expected: list[str]) -> None:
