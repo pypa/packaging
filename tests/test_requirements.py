@@ -576,11 +576,12 @@ class TestRequirementParsing:
         )
 
     @pytest.mark.parametrize("operator", [">=", "<=", ">", "<", "~="])
+    @pytest.mark.parametrize("label", ["local.version.label", "CU117"])
     def test_error_when_local_version_label_is_used_incorrectly(
-        self, operator: str
+        self, operator: str, label: str
     ) -> None:
         # GIVEN
-        to_parse = f"name {operator} 1.0+local.version.label"
+        to_parse = f"name {operator} 1.0+{label}"
         op_tilde = len(operator) * "~"
 
         # WHEN
@@ -591,9 +592,19 @@ class TestRequirementParsing:
         assert ctx.exconly() == (
             "packaging.requirements.InvalidRequirement: "
             "Local version label can only be used with `==` or `!=` operators\n"
-            f"    name {operator} 1.0+local.version.label\n"
+            f"    name {operator} 1.0+{label}\n"
             f"         {op_tilde}~~~~^"
         )
+
+    @pytest.mark.parametrize("operator", ["==", "!="])
+    @pytest.mark.parametrize("label", ["local", "LOCAL"])
+    def test_local_version_label_after_wildcard_does_not_blame_operator(
+        self, operator: str, label: str
+    ) -> None:
+        with pytest.raises(InvalidRequirement) as ctx:
+            Requirement(f"name{operator}1.*+{label}")
+
+        assert "can only be used with" not in ctx.value.message
 
     def test_error_when_bracket_not_closed_correctly(self) -> None:
         # GIVEN

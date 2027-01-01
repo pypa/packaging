@@ -89,7 +89,7 @@ DEFAULT_RULES: dict[str, re.Pattern[str]] = {
     # only printable ASCII and tabs, and must end at ``;``, ``)``, or the end.
     "SPECIFIER_LIST": re.compile(r"[\t\x20-\x28\x2a-\x3a\x3c-\x7e]*(?=[;)]|\Z)"),
     "VERSION_PREFIX_TRAIL": re.compile(r"\.\*"),
-    "VERSION_LOCAL_LABEL_TRAIL": re.compile(r"\+[a-z0-9]+(?:[-_\.][a-z0-9]+)*"),
+    "VERSION_LOCAL_LABEL_TRAIL": re.compile(r"\+[a-zA-Z0-9]+(?:[-_\.][a-zA-Z0-9]+)*"),
     "WS": re.compile(r"[ \t]+"),
     "END": re.compile(r"\Z"),
 }
