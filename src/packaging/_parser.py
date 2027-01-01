@@ -335,7 +335,9 @@ def _parse_version_many(tokenizer: Tokenizer) -> str | SpecifierSet:
                 span_start=span_start,
                 span_end=tokenizer.position + 1,
             )
-        if tokenizer.check("VERSION_LOCAL_LABEL_TRAIL", peek=True):
+        if tokenizer.check(
+            "VERSION_LOCAL_LABEL_TRAIL", peek=True
+        ) and specifier.startswith(("<", ">", "~=")):
             tokenizer.raise_syntax_error(
                 "Local version label can only be used with `==` or `!=` operators",
                 span_start=span_start,
