@@ -22,10 +22,11 @@ import struct
 import subprocess
 import sys
 import sysconfig
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from importlib.machinery import EXTENSION_SUFFIXES
 from typing import (
     TYPE_CHECKING,
+    Any,
     Protocol,
     TypeVar,
     cast,
@@ -1178,7 +1179,11 @@ def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
 
 class _TagsSelector(Protocol):
     def __call__(
-        self, /, tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]]
+        self,
+        /,
+        tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]],
+        *,
+        tiebreaker: Callable[[_T], Any] | None = None,
     ) -> Iterator[_T]: ...
 
 
@@ -1192,6 +1197,11 @@ def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     and returns an iterator of things, with the things with the best
     matching tags first.
 
+    The returned callable also accepts an optional *tiebreaker* keyword argument.
+    This is a key function, called with a thing. If the best matching tags of
+    several things have the same rank, the things with the highest key are first.
+    Things that also have equal keys stay in input order.
+
     Example to select compatible wheel filenames:
 
     >>> from packaging import tags
@@ -1204,6 +1214,9 @@ def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
     ['foo-1.0-py3-none-any.whl']
 
     .. versionadded:: 26.1
+
+    .. versionchanged:: 27.0
+        Added the *tiebreaker* parameter to the returned callable.
     """
     tag_ranks: dict[Tag, int] = {}
     for rank, tag in enumerate(tags):
@@ -1211,6 +1224,8 @@ def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
 
     def selector(
         tagged_things: Iterable[tuple[_T, AbstractSet[Tag]]],
+        *,
+        tiebreaker: Callable[[_T], Any] | None = None,
     ) -> Iterator[_T]:
         ranked_things: list[tuple[_T, int]] = []
         for thing, thing_tags in tagged_things:
@@ -1221,7 +1236,10 @@ def create_compatible_tags_selector(tags: Iterable[Tag]) -> _TagsSelector:
                     best_rank = rank
             if best_rank is not None:
                 ranked_things.append((thing, best_rank))
-        ranked_things.sort(key=operator.itemgetter(1))
+        if tiebreaker is None:
+            ranked_things.sort(key=operator.itemgetter(1))
+        else:
+            ranked_things.sort(key=lambda x: (-x[1], tiebreaker(x[0])), reverse=True)
         return (thing for thing, _ in ranked_things)
 
     return selector

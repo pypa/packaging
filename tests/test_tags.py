@@ -2621,6 +2621,38 @@ def test_create_compatible_tags_selector(
     assert list(selector([(t, t_to_tags(t)) for t in things])) == expected
 
 
+@pytest.mark.parametrize(
+    ("things", "expected"),
+    [
+        pytest.param(
+            [("t1", 1), ("t1", 2)], [("t1", 2), ("t1", 1)], id="highest-first"
+        ),
+        pytest.param(
+            [("t2", 2), ("t1", 1)], [("t1", 1), ("t2", 2)], id="tag-rank-first"
+        ),
+        pytest.param(
+            [("t1", 1), ("t1.t2", 2)],
+            [("t1.t2", 2), ("t1", 1)],
+            id="different-tag-sets",
+        ),
+        pytest.param(
+            [("t1.t2", 1), ("t1", 1)],
+            [("t1.t2", 1), ("t1", 1)],
+            id="full-tie-keeps-order",
+        ),
+        pytest.param([("t3", 2), ("t1", 1)], [("t1", 1)], id="incompatible"),
+    ],
+)
+def test_create_compatible_tags_selector_tiebreaker(
+    things: list[tuple[str, int]], expected: list[tuple[str, int]]
+) -> None:
+    selector = tags.create_compatible_tags_selector(
+        [tags.Tag("py3", "none", "t1"), tags.Tag("py3", "none", "t2")]
+    )
+    tagged_things = [(t, tags.parse_tag(f"py3-none-{t[0]}")) for t in things]
+    assert list(selector(tagged_things, tiebreaker=lambda t: t[1])) == expected
+
+
 def test_interpreter_abi(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(tags, "interpreter_name", lambda: "pp")
     monkeypatch.setattr(

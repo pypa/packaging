@@ -71,6 +71,21 @@ as the default to handle the case where no wheel matches. Continuing through
 the supported tags after finding a match can replace a preferred wheel with a
 less preferred one.
 
+Several wheels can have the same best matching tag. Use the ``tiebreaker``
+argument to order them, for example by build tag:
+
+.. doctest::
+
+    >>> filenames = ["example-1.0-py3-none-any.whl", "example-1.0-1-py3-none-any.whl"]
+    >>> candidates = [
+    ...     (filename, parse_wheel_filename(filename)[-1]) for filename in filenames
+    ... ]
+    >>> next(select_wheels(candidates, tiebreaker=lambda f: parse_wheel_filename(f)[2]))
+    'example-1.0-1-py3-none-any.whl'
+
+.. versionchanged:: 27.0
+    Added the ``tiebreaker`` argument.
+
 Reference
 ---------
 
