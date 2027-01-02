@@ -767,8 +767,11 @@ def intersect_specifier_bounds(
             return index_intervals(())
         if len(intervals) == 1:
             start, end = intervals[0]
-            lower = max(lower, start)
-            upper = min(upper, end)
+            if lower is NEG_INF or lower < start:
+                lower = start
+            if upper is POS_INF or end < upper:
+                upper = end
+
             if range_is_empty(lower, upper):
                 return index_intervals(())
         else:
