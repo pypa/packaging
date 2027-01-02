@@ -18,11 +18,10 @@ __lazy_modules__ = {
     f"{__spec__.parent}.version",
 }
 
-import dataclasses
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from operator import itemgetter
 from typing import (
@@ -103,24 +102,44 @@ def is_valid_pylock_path(path: Path) -> bool:
     return path.name == "pylock.toml" or bool(_PYLOCK_FILE_NAME_RE.fullmatch(path.name))
 
 
-def _toml_key(key: str) -> str:
-    return key.replace("_", "-")
-
-
-def _toml_value(key: str, value: Any) -> Any:  # noqa: ANN401
-    if isinstance(value, (Version, Marker, SpecifierSet)):
-        return str(value)
-    if isinstance(value, Sequence) and key == "environments":
-        return [str(v) for v in value]
-    return value
-
-
-def _toml_dict_factory(data: list[tuple[str, Any]]) -> dict[str, Any]:
-    return {
-        _toml_key(key): _toml_value(key, value)
-        for key, value in data
-        if value is not None
-    }
+def _serialize(obj: object) -> object:
+    """A specialized serializer for Pylock dataclasses."""
+    if isinstance(obj, str):
+        return obj  # so we don't handle str as a Sequence
+    elif isinstance(obj, Sequence):
+        return [_serialize(item) for item in obj]
+    elif isinstance(obj, Mapping):
+        return {k: _serialize(v) for k, v in obj.items()}
+    elif isinstance(
+        obj,
+        (
+            Marker,
+            SpecifierSet,
+            Version,
+        ),
+    ):
+        return str(obj)
+    elif isinstance(
+        obj,
+        (
+            Package,
+            PackageArchive,
+            PackageDirectory,
+            PackageSdist,
+            PackageVcs,
+            PackageWheel,
+            Pylock,
+        ),
+    ):
+        return {
+            f.name.replace("_", "-"): _serialize(v)
+            for f in fields(obj)
+            if (v := getattr(obj, f.name)) is not None
+        }
+    # Scalar types we use in pylock dataclasses (int, bool, datetime), as
+    # well as any type used in free mappings such as `tools`. Return them as
+    # is and let the downstream toml serializer handle them.
+    return obj
 
 
 def _get(d: Mapping[str, Any], expected_type: type[_T], key: str) -> _T | None:
@@ -640,7 +659,7 @@ class Pylock:
 
     def to_dict(self) -> Mapping[str, Any]:
         """Convert the Pylock instance to a TOML dictionary."""
-        return dataclasses.asdict(self, dict_factory=_toml_dict_factory)
+        return cast("Mapping[str, Any]", _serialize(self))
 
     def validate(self) -> None:
         """Validate the Pylock instance against the specification.
